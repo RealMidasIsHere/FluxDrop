@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#12062d" />
+  <meta name="description" content="Fluxdrop is a browser-based media converter, subtitle translator, and direct media link helper." />
+  <title>Fluxdrop — Convert & Translate Media</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #06051a;
+      --bg-deep: #03020d;
+      --ink: #f8f7ff;
+      --muted: #aaa6c7;
+      --muted-2: #7f7a9d;
+      --purple: #8b5cf6;
+      --purple-2: #6d35ed;
+      --violet: #ba7cff;
+      --blue: #2457d6;
+      --blue-2: #12318d;
+      --cyan: #63d9ff;
+      --good: #55e6a5;
+      --warn: #ffcc6b;
+      --danger: #ff7697;
+      --glass: rgba(24, 16, 55, 0.58);
+      --glass-strong: rgba(31, 20, 70, 0.78);
+      --glass-soft: rgba(255,255,255,.055);
+      --line: rgba(255,255,255,.14);
+      --line-strong: rgba(180,142,255,.35);
+      --shadow: 0 28px 90px rgba(0,0,0,.42);
+      --radius-xl: 34px;
+      --radius-lg: 25px;
+      --radius-md: 18px;
+      --radius-sm: 13px;
+      --max: 1180px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--font);
+      background:
+        radial-gradient(circle at 18% -5%, rgba(91, 36, 220, .48), transparent 36%),
+        radial-gradient(circle at 87% 13%, rgba(142, 55, 218, .28), transparent 32%),
+        radial-gradient(circle at 56% 72%, rgba(21, 73, 192, .28), transparent 34%),
+        linear-gradient(140deg, #090025 0%, var(--bg) 47%, var(--bg-deep) 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 38rem;
+      height: 38rem;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: .18;
+      pointer-events: none;
+      z-index: -2;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    body::before { background: #6734ff; left: -19rem; top: 18rem; }
+    body::after { background: #1a65ff; right: -20rem; top: 6rem; animation-delay: -8s; }
+    @keyframes drift { to { transform: translate3d(4rem, -3rem, 0) scale(1.08); } }
+
+    ::selection { background: rgba(167, 112, 255, .45); color: white; }
+    button, input, select, textarea { font: inherit; }
+    button { border: 0; }
+    a { color: inherit; }
+    img, video { max-width: 100%; }
+    .hidden { display: none !important; }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .055;
+      z-index: -1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+    }
+
+    .topbar {
+      width: min(calc(100% - 36px), var(--max));
+      margin: 0 auto;
+      min-height: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 900; letter-spacing: -.03em; }
+    .brand-mark {
+      width: 39px; height: 39px; border-radius: 50%; display: grid; place-items: center;
+      background: linear-gradient(145deg, rgba(115,70,255,.85), rgba(59,17,178,.95));
+      border: 1px solid rgba(204,175,255,.42);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 30px rgba(78,30,222,.3);
+    }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .brand span { font-size: 1.05rem; }
+
+    .browser-badge,
+    .hero-pill,
+    .mini-badge,
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid rgba(188,151,255,.32);
+      background: linear-gradient(135deg, rgba(148,85,255,.22), rgba(255,255,255,.055));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+      border-radius: 999px;
+      color: #e9ddff;
+      font-size: .78rem;
+      font-weight: 800;
+      padding: 8px 13px;
+      backdrop-filter: blur(18px);
+    }
+    .browser-badge svg, .hero-pill svg { width: 15px; height: 15px; }
+
+    main { width: min(calc(100% - 36px), var(--max)); margin: 0 auto; padding-bottom: 70px; }
+    .hero { text-align: center; padding: 62px 0 28px; }
+    .hero-pill { padding: 7px 13px; }
+    .hero h1 {
+      margin: 26px auto 19px;
+      max-width: 880px;
+      font-size: clamp(3rem, 8vw, 6.35rem);
+      line-height: .91;
+      letter-spacing: -.075em;
+      font-weight: 950;
+    }
+    .hero h1 .soft {
+      display: block;
+      color: transparent;
+      background: linear-gradient(100deg, #f4efff 8%, #b89cff 47%, #ff8ed8 84%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .hero p {
+      max-width: 760px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      line-height: 1.65;
+    }
+
+    .tabs {
+      width: min(620px, 100%);
+      margin: 42px auto 24px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(9, 11, 28, .72);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 16px 45px rgba(0,0,0,.25);
+      backdrop-filter: blur(24px);
+    }
+    .tab-btn {
+      min-height: 43px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 850;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: .18s ease;
+    }
+    .tab-btn svg { width: 17px; height: 17px; }
+    .tab-btn:hover { color: white; }
+    .tab-btn.active {
+      color: white;
+      background: linear-gradient(135deg, rgba(90,84,191,.92), rgba(70,54,157,.88));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 8px 22px rgba(37,27,108,.35);
+    }
+
+    .studio-shell {
+      position: relative;
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(188,145,255,.34);
+      background:
+        linear-gradient(135deg, rgba(69,52,178,.38), rgba(39,43,126,.22) 42%, rgba(77,31,119,.32)),
+        rgba(18,12,45,.68);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.13);
+      backdrop-filter: blur(32px) saturate(1.18);
+      overflow: hidden;
+    }
+    .studio-shell::before {
+      content: "";
+      position: absolute;
+      width: 22rem; height: 22rem; border-radius: 50%;
+      left: -8rem; bottom: -12rem;
+      background: rgba(28, 92, 220, .32);
+      filter: blur(55px);
+      pointer-events: none;
+    }
+    .panel { position: relative; z-index: 1; padding: clamp(22px, 4vw, 42px); }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; margin-bottom: 24px; }
+    .panel-title { display: flex; align-items: flex-start; gap: 14px; }
+    .panel-icon {
+      width: 48px; height: 48px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 17px;
+      color: #d9c2ff;
+      border: 1px solid rgba(203,171,255,.25);
+      background: linear-gradient(145deg, rgba(128,74,232,.32), rgba(255,255,255,.07));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    .panel-icon svg { width: 24px; height: 24px; }
+    .panel h2, .panel h3 { margin: 0; letter-spacing: -.035em; }
+    .panel h2 { font-size: clamp(1.35rem, 3vw, 1.95rem); }
+    .panel-head p, .section-note { margin: 5px 0 0; color: var(--muted); line-height: 1.55; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.035));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .card-pad { padding: 20px; }
+
+    .drop-zone {
+      min-height: 300px;
+      padding: 28px;
+      border-radius: var(--radius-lg);
+      border: 1.5px dashed rgba(188,160,255,.36);
+      background:
+        radial-gradient(circle at 50% 30%, rgba(120,90,255,.15), transparent 35%),
+        rgba(5,10,36,.25);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .18s ease, transform .18s ease, background .18s ease;
+      outline: none;
+    }
+    .drop-zone:hover, .drop-zone:focus-visible, .drop-zone.dragging {
+      border-color: rgba(207,176,255,.75);
+      background: radial-gradient(circle at 50% 30%, rgba(142,97,255,.24), transparent 39%), rgba(7,13,42,.3);
+      transform: translateY(-1px);
+    }
+    .upload-orb {
+      width: 62px; height: 62px; margin: 0 auto 17px; display: grid; place-items: center; border-radius: 22px;
+      color: #e2d1ff;
+      border: 1px solid rgba(217,191,255,.27);
+      background: linear-gradient(145deg, rgba(135,83,237,.45), rgba(97,88,198,.28));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 32px rgba(40,20,112,.28);
+    }
+    .upload-orb svg { width: 28px; height: 28px; }
+    .drop-zone strong { display: block; font-size: 1.03rem; margin-bottom: 7px; }
+    .drop-zone span { color: var(--muted); font-size: .84rem; line-height: 1.5; }
+
+    .file-list { margin-top: 14px; display: grid; gap: 9px; }
+    .file-row {
+      display: grid;
+      grid-template-columns: auto minmax(0,1fr) auto;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 15px;
+      border: 1px solid rgba(255,255,255,.11);
+      background: rgba(7,7,25,.28);
+    }
+    .file-kind { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(120,91,226,.22); color: #d7c6ff; }
+    .file-meta { min-width: 0; }
+    .file-meta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .88rem; }
+    .file-meta span { color: var(--muted-2); font-size: .73rem; }
+
+    .btn, .icon-btn {
+      cursor: pointer;
+      color: white;
+      border-radius: 14px;
+      font-weight: 850;
+      transition: transform .16s ease, opacity .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .btn:hover, .icon-btn:hover { transform: translateY(-1px); }
+    .btn:active, .icon-btn:active { transform: translateY(0); }
+    .btn:disabled, .icon-btn:disabled { cursor: not-allowed; opacity: .46; transform: none; }
+    .btn {
+      min-height: 45px;
+      padding: 0 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: linear-gradient(135deg, #8d61f5, #6844d3);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 30px rgba(73,41,174,.28);
+    }
+    .btn svg { width: 18px; height: 18px; }
+    .btn.secondary { background: rgba(255,255,255,.075); border: 1px solid var(--line); box-shadow: none; }
+    .btn.ghost { background: transparent; border: 1px solid var(--line); box-shadow: none; color: #d8d3e9; }
+    .btn.good { background: linear-gradient(135deg, #3bcf91, #218e68); }
+    .btn.danger { background: linear-gradient(135deg, #d94d79, #9d305b); }
+    .btn.block { width: 100%; }
+    .btn.small { min-height: 37px; padding: 0 12px; font-size: .79rem; border-radius: 12px; }
+    .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; background: rgba(255,255,255,.055); border: 1px solid var(--line); color: var(--muted); }
+    .icon-btn svg { width: 17px; height: 17px; }
+
+    .tool-summary { padding: 20px; min-height: 300px; display: flex; flex-direction: column; }
+    .eyebrow { color: #bb9ff7; text-transform: uppercase; letter-spacing: .11em; font-weight: 900; font-size: .67rem; }
+    .selected-tool {
+      margin-top: 12px;
+      padding: 17px;
+      border-radius: 20px;
+      border: 1px solid rgba(200,171,255,.22);
+      background: linear-gradient(145deg, rgba(114,75,220,.2), rgba(255,255,255,.04));
+    }
+    .selected-tool-top { display: flex; align-items: center; gap: 12px; }
+    .tool-glyph { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: rgba(147,95,255,.21); color: #d9c6ff; font-weight: 950; font-size: .76rem; }
+    .selected-tool h3 { font-size: 1.06rem; }
+    .selected-tool p { color: var(--muted); font-size: .82rem; line-height: 1.55; margin: 6px 0 0; }
+    .quick-tools { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .quick-chip {
+      border-radius: 999px;
+      padding: 8px 11px;
+      cursor: pointer;
+      color: #d7d1e8;
+      background: rgba(255,255,255,.055);
+      border: 1px solid var(--line);
+      font-size: .74rem;
+      font-weight: 820;
+    }
+    .quick-chip:hover, .quick-chip.active { color: white; border-color: rgba(184,144,255,.48); background: rgba(135,85,230,.16); }
+    .tool-actions { margin-top: auto; display: grid; gap: 10px; }
+
+    label.field { display: grid; gap: 7px; color: #c0bad5; font-weight: 800; font-size: .77rem; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,.14);
+      color: var(--ink);
+      background: rgba(5,7,24,.42);
+      border-radius: 14px;
+      outline: none;
+      padding: 12px 13px;
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(178,131,255,.67);
+      box-shadow: 0 0 0 4px rgba(135,83,235,.13);
+      background: rgba(5,7,24,.58);
+    }
+    select option { color: #131025; background: #f4f1ff; }
+    textarea { min-height: 230px; resize: vertical; line-height: 1.55; }
+    input[type="file"] { padding: 9px; }
+    input[type="range"] { padding: 0; accent-color: var(--purple); }
+
+    details.options {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: rgba(4,6,22,.19);
+      overflow: hidden;
+    }
+    details.options summary { cursor: pointer; list-style: none; padding: 14px 16px; font-weight: 850; color: #d8d3e9; display: flex; align-items: center; justify-content: space-between; }
+    details.options summary::-webkit-details-marker { display: none; }
+    details.options summary::after { content: "+"; color: #b99df5; font-size: 1.1rem; }
+    details.options[open] summary::after { content: "−"; }
+    .options-body { padding: 0 16px 16px; }
+
+    .engine-row {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 15px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(6,8,28,.28);
+    }
+    .engine-main { display: flex; gap: 11px; align-items: center; min-width: 0; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted-2); box-shadow: 0 0 0 5px rgba(255,255,255,.035); flex: 0 0 auto; }
+    .status-dot.ready { background: var(--good); box-shadow: 0 0 0 5px rgba(85,230,165,.1), 0 0 18px rgba(85,230,165,.42); }
+    .status-dot.loading { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
+    .status-dot.error { background: var(--danger); }
+    @keyframes pulse { 50% { opacity: .42; } }
+    .engine-copy { min-width: 0; }
+    .engine-copy b { display: block; font-size: .83rem; }
+    .engine-copy span { color: var(--muted); font-size: .73rem; }
+
+    .progress-wrap { margin-top: 14px; }
+    .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .76rem; margin-bottom: 7px; }
+    .progress-track { height: 9px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.08); }
+    .progress-bar { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #8052eb, #b576ff, #5fcfff); transition: width .2s ease; box-shadow: 0 0 20px rgba(151,91,255,.42); }
+
+    .results { margin-top: 22px; display: grid; gap: 12px; }
+    .result-card {
+      display: grid;
+      grid-template-columns: auto minmax(0,1fr) auto;
+      gap: 13px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(121,228,181,.22);
+      background: linear-gradient(145deg, rgba(53,180,128,.1), rgba(255,255,255,.035));
+    }
+    .result-icon { width: 43px; height: 43px; border-radius: 14px; display: grid; place-items: center; background: rgba(53,201,143,.14); color: var(--good); }
+    .result-meta { min-width: 0; }
+    .result-meta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; }
+    .result-meta span { color: var(--muted); font-size: .74rem; }
+    .result-actions { display: flex; align-items: center; gap: 8px; }
+
+    .translate-toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) minmax(170px,.7fr); gap: 12px; align-items: end; margin-bottom: 18px; }
+    .transcribe-card { margin-bottom: 16px; padding: 16px; display: grid; gap: 13px; background: linear-gradient(135deg, rgba(80,50,170,.15), rgba(23,104,182,.09)); }
+    .transcribe-head { display: flex; align-items: start; justify-content: space-between; gap: 14px; }
+    .transcribe-head b { display: block; font-size: .94rem; }
+    .transcribe-head span { display: block; margin-top: 4px; color: var(--muted); font-size: .76rem; line-height: 1.45; }
+    .transcribe-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 11px; align-items: end; }
+    .transcribe-file-note { color: var(--muted); font-size: .72rem; line-height: 1.4; }
+    .auto-transcribe-option { display:flex; align-items:center; gap:10px; padding:11px 13px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.045); color:var(--muted); font-size:.78rem; line-height:1.4; }
+    .auto-transcribe-option input { width:auto; accent-color:var(--accent); }
+    .link-preview .embed-note { padding:18px; color:var(--muted); line-height:1.55; text-align:center; }
+    .swap-btn { margin-bottom: 2px; }
+    .text-card { padding: 16px; }
+    .text-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .text-card-head b { font-size: .88rem; }
+    .text-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .translate-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .privacy-note { margin-top: 13px; color: var(--muted); font-size: .76rem; line-height: 1.5; }
+    .caption-workbench { margin-top: 18px; }
+    .dub-box, .capture-card {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid rgba(181,118,255,.24);
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(117,72,220,.15), rgba(25,102,188,.10));
+    }
+    .dub-head, .capture-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 13px; }
+    .dub-head b, .capture-head b { display:block; font-size:.92rem; }
+    .dub-head span, .capture-head span { display:block; margin-top:4px; color:var(--muted); font-size:.75rem; line-height:1.45; }
+    .dub-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,.45fr); gap:11px; align-items:end; }
+    .dub-actions, .capture-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .record-status { margin-top:11px; color:var(--muted); font-size:.76rem; line-height:1.45; }
+    .record-live { color:#ffb5c3; font-weight:850; }
+
+    .url-box { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+    .link-result { margin-top: 18px; padding: 20px; }
+    .link-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+    .link-preview { margin-top: 16px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #060713; }
+    .link-preview video, .link-preview audio, .link-preview iframe { width: 100%; display: block; border: 0; min-height: 260px; }
+    .link-preview audio { min-height: 64px; }
+    .link-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .notice {
+      border-left: 3px solid var(--warn);
+      background: rgba(255,204,107,.075);
+      border-radius: 0 14px 14px 0;
+      padding: 12px 14px;
+      color: #e8dfc9;
+      line-height: 1.5;
+      font-size: .82rem;
+    }
+
+    .feature-grid { margin-top: 22px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+    .feature { padding: 18px; }
+    .feature svg { width: 21px; height: 21px; color: #b796ff; }
+    .feature b { display: block; margin: 12px 0 5px; font-size: .88rem; }
+    .feature span { color: var(--muted); font-size: .76rem; line-height: 1.5; }
+
+    dialog {
+      width: min(960px, calc(100% - 24px));
+      max-height: min(820px, calc(100vh - 28px));
+      border: 1px solid rgba(199,169,255,.35);
+      border-radius: 28px;
+      padding: 0;
+      color: var(--ink);
+      background: linear-gradient(145deg, rgba(31,20,71,.96), rgba(8,8,28,.96));
+      box-shadow: 0 35px 120px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.11);
+      backdrop-filter: blur(30px);
+    }
+    dialog::backdrop { background: rgba(2,1,10,.74); backdrop-filter: blur(8px); }
+    .dialog-head { position: sticky; top: 0; z-index: 2; padding: 19px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); background: rgba(21,14,50,.9); backdrop-filter: blur(20px); }
+    .dialog-body { padding: 18px; overflow: auto; }
+    .tool-search-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; margin-bottom: 14px; }
+    .category-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+    .category-pill { cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 8px 11px; color: var(--muted); background: rgba(255,255,255,.045); font-weight: 800; font-size: .74rem; }
+    .category-pill.active { color: white; background: rgba(133,83,229,.22); border-color: rgba(185,143,255,.45); }
+    .tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 11px; }
+    .tool-card { cursor: pointer; text-align: left; padding: 15px; border-radius: 18px; border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,.045); transition: transform .15s ease, border-color .15s ease, background .15s ease; }
+    .tool-card:hover { transform: translateY(-2px); border-color: rgba(185,143,255,.5); background: rgba(123,77,219,.12); }
+    .tool-card.selected { border-color: rgba(121,229,184,.48); background: rgba(45,176,126,.11); }
+    .tool-card .tag { padding: 5px 8px; font-size: .62rem; }
+    .tool-card h4 { margin: 12px 0 5px; font-size: .92rem; letter-spacing: -.02em; }
+    .tool-card p { margin: 0; color: var(--muted); font-size: .74rem; line-height: 1.45; }
+
+    .toast {
+      position: fixed;
+      left: 50%; bottom: 22px;
+      z-index: 100;
+      transform: translate(-50%, 18px);
+      max-width: min(520px, calc(100% - 28px));
+      padding: 12px 16px;
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 16px;
+      background: rgba(9,8,27,.92);
+      color: white;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      backdrop-filter: blur(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      font-size: .84rem;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer { width: min(calc(100% - 36px), var(--max)); margin: 0 auto; padding: 0 0 34px; text-align: center; color: var(--muted-2); font-size: .73rem; line-height: 1.55; }
+
+    @media (max-width: 900px) {
+      .grid-2, .feature-grid { grid-template-columns: 1fr; }
+      .translate-toolbar { grid-template-columns: 1fr 52px 1fr; }
+      .translate-toolbar .mode-field { grid-column: 1 / -1; }
+      .tool-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 650px) {
+      .topbar { min-height: 72px; }
+      .browser-badge span { display: none; }
+      .hero { padding-top: 40px; }
+      .tabs { margin-top: 30px; }
+      .tab-btn span { font-size: .77rem; }
+      .panel { padding: 18px; }
+      .panel-head { flex-direction: column; }
+      .grid-3, .translate-toolbar, .transcribe-controls, .dub-controls { grid-template-columns: 1fr; }
+      .transcribe-head { display: grid; }
+      .swap-btn { width: 100%; }
+      .tool-grid { grid-template-columns: 1fr; }
+      .url-box { grid-template-columns: 1fr; }
+      .result-card { grid-template-columns: auto minmax(0,1fr); }
+      .result-actions { grid-column: 1 / -1; }
+      .engine-row { grid-template-columns: 1fr; }
+      .link-top { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="topbar">
+    <div class="brand" aria-label="Fluxdrop">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.4c2.5 3.5 5 6.2 5 9.4a5 5 0 0 1-10 0c0-3.2 2.5-5.9 5-9.4Z"/><path d="M9.2 13.2c.3 1.7 1.3 2.6 2.8 2.8"/></svg>
+      </div>
+      <span>Fluxdrop</span>
+    </div>
+    <div class="browser-badge" title="Conversion stays on your device">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3Z"/><path d="m18.5 14 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg>
+      <span>Runs in your browser</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h10l4 4v10l-4 4H7l-4-4V7l4-4Z"/><path d="M8 12h8M12 8v8"/></svg>
+        Liquid-glass media studio
+      </div>
+      <h1>Convert. Translate.<span class="soft">One drop.</span></h1>
+      <p>Convert audio, video, and images locally. Translate text and subtitle files into dozens of languages. Import direct media links without accounts or API keys.</p>
+
+      <nav class="tabs" aria-label="Studio sections">
+        <button class="tab-btn active" data-tab="convert" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 4 5 5-5 5"/><path d="M4 9h16"/><path d="m9 20-5-5 5-5"/><path d="M20 15H4"/></svg>
+          <span>Convert</span>
+        </button>
+        <button class="tab-btn" data-tab="translate" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h9M8.5 3v2M6 5c.7 4.2 3.3 7.4 7 9"/><path d="M4.5 13c2.6-1.1 4.6-3 6-5.5"/><path d="m14 21 4-9 4 9M15.5 17.5h5"/></svg>
+          <span>Translate</span>
+        </button>
+        <button class="tab-btn" data-tab="links" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Direct links</span>
+        </button>
+      </nav>
+    </section>
+
+    <section class="studio-shell">
+      <section class="panel" id="convertPanel" data-panel="convert">
+        <div class="panel-head">
+          <div class="panel-title">
+            <div class="panel-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><rect x="4" y="17" width="16" height="4" rx="2"/></svg>
+            </div>
+            <div><h2>Convert a file</h2><p><span data-tool-total>34</span> useful presets for video, audio, and images. Your media stays on this device.</p></div>
+          </div>
+          <span class="mini-badge" id="convertPrivacyBadge">Local processing</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="drop-zone" id="convertDrop" tabindex="0" role="button" aria-label="Choose files to convert">
+              <div>
+                <div class="upload-orb">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><rect x="4" y="15" width="16" height="6" rx="2"/></svg>
+                </div>
+                <strong>Drop files or click to browse</strong>
+                <span>Video · audio · images<br />Multiple files are processed one by one</span>
+              </div>
+            </div>
+            <input id="convertFileInput" type="file" multiple class="hidden" />
+            <div id="convertFileList" class="file-list"></div>
+          </div>
+
+          <div class="card tool-summary">
+            <span class="eyebrow">Selected tool</span>
+            <div class="selected-tool" id="selectedToolCard"></div>
+            <div class="quick-tools" id="quickTools"></div>
+            <div class="tool-actions">
+              <button class="btn secondary block" id="browseToolsBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+                Browse all <span data-tool-total>34</span> tools
+              </button>
+              <button class="btn block" id="convertBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 5 11 7-11 7V5Z"/></svg>
+                Start conversion
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <details class="options" id="convertOptions">
+          <summary>Conversion settings</summary>
+          <div class="options-body">
+            <div class="grid-3">
+              <label class="field" id="audioBitrateField">Audio bitrate
+                <select id="audioBitrate"><option>96k</option><option>128k</option><option selected>192k</option><option>256k</option><option>320k</option></select>
+              </label>
+              <label class="field" id="videoQualityField">Video quality (CRF)
+                <select id="videoCrf"><option value="18">18 · high quality</option><option value="23" selected>23 · balanced</option><option value="28">28 · smaller</option><option value="32">32 · smallest</option></select>
+              </label>
+              <label class="field" id="gifFpsField">GIF frame rate
+                <select id="gifFps"><option>8</option><option selected>12</option><option>15</option><option>20</option></select>
+              </label>
+              <label class="field" id="startTimeField">Start time
+                <input id="startTime" value="00:00:00" placeholder="00:00:00" />
+              </label>
+              <label class="field" id="durationField">Duration
+                <input id="duration" value="00:00:10" placeholder="00:00:10" />
+              </label>
+              <label class="field" id="imageWidthField">Image / GIF width
+                <select id="imageWidth"><option>360</option><option selected>640</option><option>720</option><option>1080</option><option>1920</option></select>
+              </label>
+              <label class="field" id="imageQualityField">Image quality
+                <select id="imageQuality"><option value="60">60 · smaller</option><option value="75">75 · balanced</option><option value="85" selected>85 · high</option><option value="92">92 · very high</option></select>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <div class="engine-row">
+          <div class="engine-main">
+            <span class="status-dot" id="engineDot"></span>
+            <div class="engine-copy"><b id="engineTitle">Media engine not loaded</b><span id="engineDetail">The first conversion downloads and caches the FFmpeg engine. The fixed loader no longer imports a Blob script inside another Blob worker.</span></div>
+          </div>
+          <button class="btn ghost small" id="clearEngineCacheBtn" type="button">Clear engine cache</button>
+        </div>
+        <div class="progress-wrap hidden" id="convertProgressWrap">
+          <div class="progress-head"><span id="convertProgressLabel">Preparing…</span><span id="convertProgressText">0%</span></div>
+          <div class="progress-track"><div class="progress-bar" id="convertProgressBar"></div></div>
+        </div>
+        <div class="results" id="convertResults"></div>
+      </section>
+
+      <section class="panel hidden" id="translatePanel" data-panel="translate">
+        <div class="panel-head">
+          <div class="panel-title">
+            <div class="panel-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h9M8.5 3v2M6 5c.7 4.2 3.3 7.4 7 9"/><path d="M4.5 13c2.6-1.1 4.6-3 6-5.5"/><path d="m14 21 4-9 4 9M15.5 17.5h5"/></svg>
+            </div>
+            <div><h2>Translate text & captions</h2><p>On-device translation where supported, with an optional no-key fallback.</p></div>
+          </div>
+          <span class="mini-badge" id="translatorBadge">Smart mode</span>
+        </div>
+
+        <div class="translate-toolbar">
+          <label class="field">From
+            <select id="sourceLanguage"></select>
+          </label>
+          <button class="icon-btn swap-btn" id="swapLanguagesBtn" type="button" title="Swap languages" aria-label="Swap languages">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 7 3-3 3 3M10 4v13"/><path d="m17 17-3 3-3-3M14 20V7"/></svg>
+          </button>
+          <label class="field">To
+            <select id="targetLanguage"></select>
+          </label>
+          <label class="field mode-field">Translation mode
+            <select id="translationMode"><option value="smart" selected>Smart · local then no-key</option><option value="local">On-device only</option><option value="online">No-key online only</option></select>
+          </label>
+        </div>
+
+        <div class="card transcribe-card">
+          <div class="transcribe-head">
+            <div><b>Transcribe a video or audio file</b><span>Extract speech locally, then turn it into timed captions that can be translated below. The first use downloads a no-key Whisper model and may take a few minutes.</span></div>
+            <span class="mini-badge">Experimental · local AI</span>
+          </div>
+          <div class="transcribe-controls">
+            <label class="field">Video or audio file
+              <input id="transcribeFileInput" type="file" accept="video/*,audio/*,.mkv,.avi,.mov,.webm,.mp4,.m4a,.aac,.ogg,.opus,.wav,.flac,.mp3" />
+            </label>
+            <button class="btn secondary" id="transcribeMediaBtn" type="button">Transcribe & translate</button>
+          </div>
+          <label class="auto-transcribe-option"><input id="autoTranscribeToggle" type="checkbox" checked /> Automatically detect speech and start transcription after I choose a file.</label>
+          <div class="transcribe-file-note" id="transcribeFileNote">Choose “Auto-detect speech” above or select the spoken language yourself. Fluxdrop extracts the audio, writes timed captions, detects the language when possible, and can translate the result immediately.</div>
+          <div class="progress-wrap hidden" id="transcribeProgressWrap">
+            <div class="progress-head"><span id="transcribeProgressLabel">Preparing speech model…</span><span id="transcribeProgressText">0%</span></div>
+            <div class="progress-track"><div class="progress-bar" id="transcribeProgressBar"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card text-card">
+            <div class="text-card-head"><b>Original text or subtitles</b><div class="text-actions"><button class="btn ghost small" id="uploadSubtitleBtn" type="button">Open SRT / VTT / TXT</button><button class="btn ghost small" id="micBtn" type="button">Use microphone</button></div></div>
+            <input id="subtitleFileInput" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
+            <textarea id="sourceText" placeholder="Paste text, SRT captions, or WebVTT captions here…"></textarea>
+            <div class="section-note" id="sourceFormatNote">Plain text</div>
+          </div>
+          <div class="card text-card">
+            <div class="text-card-head"><b>Translated result</b><div class="text-actions"><button class="btn ghost small" id="copyTranslationBtn" type="button">Copy</button><button class="btn ghost small" id="speakTranslationBtn" type="button">Speak</button></div></div>
+            <textarea id="translatedText" placeholder="Your translation will appear here…" readonly></textarea>
+            <div class="section-note" id="translationStatus">Ready</div>
+          </div>
+        </div>
+
+        <div class="translate-actions">
+          <button class="btn" id="translateBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h9M8.5 3v2M6 5c.7 4.2 3.3 7.4 7 9"/><path d="m14 21 4-9 4 9M15.5 17.5h5"/></svg>
+            Translate
+          </button>
+          <button class="btn secondary" id="downloadTranslationBtn" type="button">Download text / captions</button>
+          <button class="btn ghost" id="clearTranslationBtn" type="button">Clear</button>
+        </div>
+        <p class="privacy-note">Smart mode first tries Chrome’s on-device Translator API. Only if that is unavailable does it send text chunks—not your audio or video—to the no-key translation fallback.</p>
+
+        <details class="options caption-workbench" open>
+          <summary>Create a translated video</summary>
+          <div class="options-body">
+            <div class="grid-2">
+              <label class="field">Video file
+                <input id="captionVideoInput" type="file" accept="video/*,.mkv,.avi,.mov,.webm,.mp4" />
+              </label>
+              <div style="display:grid;align-content:end;gap:8px">
+                <button class="btn secondary" id="muxCaptionsBtn" type="button">Create MP4 with selectable captions</button>
+                <span class="section-note">Translate an SRT or VTT first. The video is processed locally.</span>
+              </div>
+            </div>
+            <div class="progress-wrap hidden" id="muxProgressWrap">
+              <div class="progress-head"><span id="muxProgressLabel">Preparing captions…</span><span id="muxProgressText">0%</span></div>
+              <div class="progress-track"><div class="progress-bar" id="muxProgressBar"></div></div>
+            </div>
+            <div class="results" id="muxResults"></div>
+
+            <div class="dub-box">
+              <div class="dub-head">
+                <div><b>Replace the original voice with a translated voice</b><span>Fluxdrop uses the timed translated captions, mutes the original audio, reads every caption with a browser voice, and creates a downloadable MP4.</span></div>
+                <span class="mini-badge">AI/browser voice</span>
+              </div>
+              <div class="dub-controls">
+                <label class="field">Voice
+                  <select id="dubVoiceSelect"><option value="auto">Automatic voice for the target language</option></select>
+                </label>
+                <label class="field">Voice speed
+                  <select id="dubVoiceRate"><option value="auto" selected>Auto-fit each caption</option><option value="0.8">0.8×</option><option value="1">1.0×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="1.8">1.8×</option></select>
+                </label>
+              </div>
+              <div class="dub-actions">
+                <button class="btn" id="createDubBtn" type="button">Create & download dubbed MP4</button>
+              </div>
+              <p class="record-status">Chrome will ask you to share a tab. Select <b>This Tab / Fluxdrop</b> and enable <b>Share tab audio</b>. Only that audio track is used; the video picture is rendered directly from your uploaded file.</p>
+              <div class="progress-wrap hidden" id="dubProgressWrap">
+                <div class="progress-head"><span id="dubProgressLabel">Preparing dubbed video…</span><span id="dubProgressText">0%</span></div>
+                <div class="progress-track"><div class="progress-bar" id="dubProgressBar"></div></div>
+              </div>
+              <div class="results" id="dubResults"></div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel hidden" id="linksPanel" data-panel="links">
+        <div class="panel-head">
+          <div class="panel-title">
+            <div class="panel-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            </div>
+            <div><h2>Direct media link tools</h2><p>Fetch a real media-file URL, preview it, then send it to Convert or Translate.</p></div>
+          </div>
+          <span class="mini-badge">No account · no key</span>
+        </div>
+
+        <div class="url-box">
+          <input id="mediaUrl" type="url" placeholder="https://example.com/video.mp4 or a YouTube / TikTok page" />
+          <button class="btn" id="analyzeUrlBtn" type="button">Analyze link</button>
+        </div>
+        <div class="notice" style="margin-top:14px">Direct .mp4, .webm, .mp3, .ogg, .wav and similar URLs are previewed immediately and can be imported when the host allows browser access. For a page such as YouTube or TikTok, Fluxdrop can record a tab or window that you choose and then convert that recording to MP4. Record only media you are allowed to save.</div>
+
+        <div class="card capture-card">
+          <div class="capture-head">
+            <div><b>Record a browser tab or window → MP4</b><span>Open the video in another tab, press Record, choose that tab, enable tab audio, play the video, then return here and stop. Fluxdrop converts the recording to MP4 locally.</span></div>
+            <span class="mini-badge">Screen capture</span>
+          </div>
+          <div class="capture-actions">
+            <button class="btn" id="recordScreenBtn" type="button">Start recording</button>
+            <button class="btn secondary" id="stopScreenBtn" type="button" disabled>Stop & create MP4</button>
+          </div>
+          <div class="record-status" id="recordStatus">Ready to record a tab or window.</div>
+          <div class="progress-wrap hidden" id="recordProgressWrap">
+            <div class="progress-head"><span id="recordProgressLabel">Preparing recording…</span><span id="recordProgressText">0%</span></div>
+            <div class="progress-track"><div class="progress-bar" id="recordProgressBar"></div></div>
+          </div>
+          <div class="results" id="recordResults"></div>
+        </div>
+
+        <div class="card link-result hidden" id="linkResult">
+          <div class="link-top">
+            <div><span class="eyebrow" id="linkType">Link</span><h3 id="linkTitle" style="margin-top:7px">Media link</h3><p class="section-note" id="linkDescription"></p></div>
+            <span class="tag" id="linkBadge">Detected</span>
+          </div>
+          <div class="link-preview hidden" id="linkPreview"></div>
+          <div class="progress-wrap hidden" id="linkProgressWrap">
+            <div class="progress-head"><span id="linkProgressLabel">Fetching…</span><span id="linkProgressText">0%</span></div>
+            <div class="progress-track"><div class="progress-bar" id="linkProgressBar"></div></div>
+          </div>
+          <div class="link-actions" id="linkActions"></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="feature-grid">
+      <div class="card feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 7v5c0 4.6 3.2 7.8 8 9 4.8-1.2 8-4.4 8-9V7l-8-4Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg><b>Private conversion</b><span>FFmpeg WebAssembly processes conversion inside the browser. Media files are not uploaded by Fluxdrop.</span></div>
+      <div class="card feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h9M8.5 3v2M6 5c.7 4.2 3.3 7.4 7 9"/><path d="m14 21 4-9 4 9M15.5 17.5h5"/></svg><b>Caption-aware translation</b><span>SRT and WebVTT timing stays intact while cue text is translated into Czech, Slovak, English, Mandarin, Hindi and more.</span></div>
+      <div class="card feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg><b>Honest link handling</b><span>Direct media files can be fetched. Protected platform pages are clearly separated from downloadable file URLs.</span></div>
+    </section>
+  </main>
+
+  <dialog id="toolDialog">
+    <div class="dialog-head"><div><h3>Choose a conversion tool</h3><p class="section-note">Search or filter all <span data-tool-total>34</span> presets.</p></div><button class="icon-btn" id="closeToolDialog" type="button" aria-label="Close">×</button></div>
+    <div class="dialog-body">
+      <div class="tool-search-row"><input id="toolSearch" placeholder="Search MP3, GIF, compress, rotate…" /><span class="mini-badge" id="toolCountBadge">34 tools</span></div>
+      <div class="category-pills" id="toolCategories"></div>
+      <div class="tool-grid" id="toolGrid"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <footer>Fluxdrop is one HTML file. Conversion and automatic speech recognition need internet access the first time to load their browser engines; downloaded assets are then cached when the browser permits it. Use only media you are allowed to process or download.</footer>
+
+  <script>
+  'use strict';
+
+  const ICONS = {
+    audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>',
+    utility: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14.7 6.3 3-3 3 3-3 3M3 17.7l3-3 3 3-3 3"/><path d="M18 9c0 6-6 6-12 6M6 15c0-6 6-6 12-6"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>'
+  };
+
+  const LANGUAGES = [
+    ['en','English'], ['cs','Czech'], ['sk','Slovak'], ['zh-CN','Mandarin Chinese (Simplified)'], ['zh-TW','Chinese (Traditional)'], ['hi','Hindi'],
+    ['es','Spanish'], ['de','German'], ['fr','French'], ['pl','Polish'], ['uk','Ukrainian'], ['ru','Russian'], ['it','Italian'], ['pt','Portuguese'],
+    ['ja','Japanese'], ['ko','Korean'], ['ar','Arabic'], ['tr','Turkish'], ['nl','Dutch'], ['sv','Swedish'], ['no','Norwegian'], ['da','Danish'],
+    ['fi','Finnish'], ['el','Greek'], ['ro','Romanian'], ['hu','Hungarian'], ['bg','Bulgarian'], ['hr','Croatian'], ['sl','Slovenian'], ['sr','Serbian'],
+    ['vi','Vietnamese'], ['id','Indonesian'], ['th','Thai'], ['he','Hebrew'], ['fa','Persian'], ['bn','Bengali'], ['ur','Urdu'], ['ms','Malay']
+  ];
+
+  const MIME_BY_EXT = {
+    mp3:'audio/mpeg', ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', m4a:'audio/mp4', aac:'audio/aac', flac:'audio/flac',
+    mp4:'video/mp4', webm:'video/webm', ogv:'video/ogg', mkv:'video/x-matroska', mov:'video/quicktime', gif:'image/gif', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp'
+  };
+
+  const TOOLS = [
+    {id:'video-mp3', title:'Video → MP3', category:'Audio', glyph:'MP3', description:'Extract the audio track as a widely compatible MP3.', ext:'mp3', mime:'audio/mpeg', accepts:'video,audio', opts:['audio'], build:c=>['-i',c.input,'-vn','-map','0:a:0?','-c:a','libmp3lame','-b:a',c.audioBitrate,c.output]},
+    {id:'video-ogg', title:'Video → OGG', category:'Audio', glyph:'OGG', description:'Extract audio as open OGG Vorbis.', ext:'ogg', mime:'audio/ogg', accepts:'video,audio', opts:[], build:c=>['-i',c.input,'-vn','-map','0:a:0?','-c:a','libvorbis','-q:a','5',c.output]},
+    {id:'video-wav', title:'Video → WAV', category:'Audio', glyph:'WAV', description:'Extract uncompressed 16-bit PCM audio.', ext:'wav', mime:'audio/wav', accepts:'video,audio', opts:[], build:c=>['-i',c.input,'-vn','-map','0:a:0?','-c:a','pcm_s16le',c.output]},
+    {id:'video-m4a', title:'Video → M4A', category:'Audio', glyph:'M4A', description:'Extract audio as AAC inside an M4A container.', ext:'m4a', mime:'audio/mp4', accepts:'video,audio', opts:['audio'], build:c=>['-i',c.input,'-vn','-map','0:a:0?','-c:a','aac','-b:a',c.audioBitrate,c.output]},
+    {id:'video-aac', title:'Video → AAC', category:'Audio', glyph:'AAC', description:'Extract audio as a raw AAC/ADTS file.', ext:'aac', mime:'audio/aac', accepts:'video,audio', opts:['audio'], build:c=>['-i',c.input,'-vn','-map','0:a:0?','-c:a','aac','-b:a',c.audioBitrate,'-f','adts',c.output]},
+    {id:'video-flac', title:'Video → FLAC', category:'Audio', glyph:'FLAC', description:'Extract lossless FLAC audio.', ext:'flac', mime:'audio/flac', accepts:'video,audio', opts:[], build:c=>['-i',c.input,'-vn','-map','0:a:0?','-c:a','flac',c.output]},
+    {id:'video-opus', title:'Video → OPUS', category:'Audio', glyph:'OPUS', description:'Extract efficient Opus audio.', ext:'opus', mime:'audio/ogg', accepts:'video,audio', opts:['audio'], build:c=>['-i',c.input,'-vn','-map','0:a:0?','-c:a','libopus','-b:a',c.audioBitrate,c.output]},
+    {id:'audio-mp3', title:'Audio → MP3', category:'Audio', glyph:'MP3', description:'Convert OGG, WAV, FLAC, M4A, AAC or Opus to MP3.', ext:'mp3', mime:'audio/mpeg', accepts:'audio,video', opts:['audio'], build:c=>['-i',c.input,'-vn','-c:a','libmp3lame','-b:a',c.audioBitrate,c.output]},
+    {id:'audio-ogg', title:'Audio → OGG', category:'Audio', glyph:'OGG', description:'Convert an audio file to OGG Vorbis.', ext:'ogg', mime:'audio/ogg', accepts:'audio,video', opts:[], build:c=>['-i',c.input,'-vn','-c:a','libvorbis','-q:a','5',c.output]},
+    {id:'audio-wav', title:'Audio → WAV', category:'Audio', glyph:'WAV', description:'Convert an audio file to uncompressed WAV.', ext:'wav', mime:'audio/wav', accepts:'audio,video', opts:[], build:c=>['-i',c.input,'-vn','-c:a','pcm_s16le',c.output]},
+    {id:'audio-m4a', title:'Audio → M4A', category:'Audio', glyph:'M4A', description:'Convert an audio file to AAC/M4A.', ext:'m4a', mime:'audio/mp4', accepts:'audio,video', opts:['audio'], build:c=>['-i',c.input,'-vn','-c:a','aac','-b:a',c.audioBitrate,c.output]},
+    {id:'audio-aac', title:'Audio → AAC', category:'Audio', glyph:'AAC', description:'Convert an audio file to AAC/ADTS.', ext:'aac', mime:'audio/aac', accepts:'audio,video', opts:['audio'], build:c=>['-i',c.input,'-vn','-c:a','aac','-b:a',c.audioBitrate,'-f','adts',c.output]},
+    {id:'audio-flac', title:'Audio → FLAC', category:'Audio', glyph:'FLAC', description:'Convert an audio file to lossless FLAC.', ext:'flac', mime:'audio/flac', accepts:'audio,video', opts:[], build:c=>['-i',c.input,'-vn','-c:a','flac',c.output]},
+    {id:'audio-opus', title:'Audio → OPUS', category:'Audio', glyph:'OPUS', description:'Convert an audio file to Opus.', ext:'opus', mime:'audio/ogg', accepts:'audio,video', opts:['audio'], build:c=>['-i',c.input,'-vn','-c:a','libopus','-b:a',c.audioBitrate,c.output]},
+
+    {id:'video-mp4', title:'Video → MP4', category:'Video', glyph:'MP4', description:'Create a browser-friendly H.264/AAC MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-movflags','+faststart',c.output]},
+    {id:'video-webm', title:'Video → WebM', category:'Video', glyph:'WEBM', description:'Convert video to VP9/Opus WebM.', ext:'webm', mime:'video/webm', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-map','0:v:0','-map','0:a?','-c:v','libvpx-vp9','-crf',c.videoCrf,'-b:v','0','-deadline','realtime','-cpu-used','8','-c:a','libopus','-b:a',c.audioBitrate,c.output]},
+    {id:'video-ogv', title:'Video → OGV', category:'Video', glyph:'OGV', description:'Convert video to open Theora/Vorbis OGV.', ext:'ogv', mime:'video/ogg', accepts:'video', opts:[], build:c=>['-i',c.input,'-map','0:v:0','-map','0:a?','-c:v','libtheora','-q:v','7','-c:a','libvorbis','-q:a','5',c.output]},
+    {id:'video-mkv', title:'Video → MKV', category:'Video', glyph:'MKV', description:'Create a Matroska file with H.264 video and AAC audio.', ext:'mkv', mime:'video/x-matroska', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-c:a','aac','-b:a',c.audioBitrate,c.output]},
+    {id:'video-mov', title:'Video → MOV', category:'Video', glyph:'MOV', description:'Create a QuickTime MOV with H.264/AAC.', ext:'mov', mime:'video/quicktime', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-f','mov',c.output]},
+    {id:'video-gif', title:'Video → GIF', category:'Image', glyph:'GIF', description:'Turn a video clip into an animated GIF.', ext:'gif', mime:'image/gif', accepts:'video', opts:['gif','width','trim'], build:c=>['-ss',c.start,'-i',c.input,'-t',c.duration,'-vf',`fps=${c.gifFps},scale=${c.imageWidth}:-1:flags=lanczos`,'-loop','0',c.output]},
+
+    {id:'compress-1080', title:'Compress to 1080p', category:'Video', glyph:'1080', description:'Resize within 1920×1080 and encode an efficient MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-vf',"scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-movflags','+faststart',c.output]},
+    {id:'compress-720', title:'Compress to 720p', category:'Video', glyph:'720', description:'Resize within 1280×720 and encode a smaller MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-vf',"scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-movflags','+faststart',c.output]},
+    {id:'compress-480', title:'Compress to 480p', category:'Video', glyph:'480', description:'Resize within 854×480 for a compact MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-vf',"scale=w='min(854,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-movflags','+faststart',c.output]},
+    {id:'trim-video', title:'Trim video', category:'Utility', glyph:'TRIM', description:'Cut a section and export it as MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['trim','video','audio'], build:c=>['-ss',c.start,'-i',c.input,'-t',c.duration,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-movflags','+faststart',c.output]},
+    {id:'trim-audio', title:'Trim audio → MP3', category:'Utility', glyph:'CUT', description:'Cut a section from audio or video and save MP3.', ext:'mp3', mime:'audio/mpeg', accepts:'audio,video', opts:['trim','audio'], build:c=>['-ss',c.start,'-i',c.input,'-t',c.duration,'-vn','-c:a','libmp3lame','-b:a',c.audioBitrate,c.output]},
+    {id:'mute-video', title:'Mute video', category:'Utility', glyph:'MUTE', description:'Remove audio and export an H.264 MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['video'], build:c=>['-i',c.input,'-map','0:v:0','-an','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-movflags','+faststart',c.output]},
+    {id:'rotate-video', title:'Rotate video 90°', category:'Utility', glyph:'90°', description:'Rotate clockwise and export MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-vf','transpose=1','-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-movflags','+faststart',c.output]},
+    {id:'flip-video', title:'Flip video horizontally', category:'Utility', glyph:'FLIP', description:'Mirror the picture and export MP4.', ext:'mp4', mime:'video/mp4', accepts:'video', opts:['video','audio'], build:c=>['-i',c.input,'-vf','hflip','-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',c.videoCrf,'-pix_fmt','yuv420p','-c:a','aac','-b:a',c.audioBitrate,'-movflags','+faststart',c.output]},
+    {id:'normalize-audio', title:'Normalize audio', category:'Utility', glyph:'LEVEL', description:'Apply loudness normalization and save MP3.', ext:'mp3', mime:'audio/mpeg', accepts:'audio,video', opts:['audio'], build:c=>['-i',c.input,'-vn','-af','loudnorm=I=-16:TP=-1.5:LRA=11','-c:a','libmp3lame','-b:a',c.audioBitrate,c.output]},
+    {id:'reverse-audio', title:'Reverse audio', category:'Utility', glyph:'REV', description:'Reverse an audio track and save MP3.', ext:'mp3', mime:'audio/mpeg', accepts:'audio,video', opts:['audio'], build:c=>['-i',c.input,'-vn','-af','areverse','-c:a','libmp3lame','-b:a',c.audioBitrate,c.output]},
+    {id:'first-frame', title:'Extract first frame', category:'Image', glyph:'PNG', description:'Save the first video frame as PNG.', ext:'png', mime:'image/png', accepts:'video', opts:[], build:c=>['-i',c.input,'-frames:v','1',c.output]},
+    {id:'thumbnail-jpg', title:'Create JPG thumbnail', category:'Image', glyph:'JPG', description:'Capture a frame at the selected start time.', ext:'jpg', mime:'image/jpeg', accepts:'video', opts:['start','width'], build:c=>['-ss',c.start,'-i',c.input,'-frames:v','1','-vf',`scale=${c.imageWidth}:-1`,'-q:v','2',c.output]},
+    {id:'image-webp', title:'PNG / JPG / WebP → WebP', category:'Image', glyph:'WEBP', description:'Convert a still image to compact WebP.', ext:'webp', mime:'image/webp', accepts:'image', opts:['width','imageQuality'], browserImage:{format:'image/webp',width:'selected'}, build:c=>['-i',c.input,'-frames:v','1','-vf',`scale='min(${c.imageWidth},iw)':-1`,'-c:v','libwebp','-quality',c.imageQuality,c.output]},
+    {id:'image-png', title:'JPG / WebP → PNG', category:'Image', glyph:'PNG', description:'Convert a still image to lossless PNG.', ext:'png', mime:'image/png', accepts:'image', opts:[], browserImage:{format:'image/png'}, build:c=>['-i',c.input,'-frames:v','1',c.output]},
+    {id:'image-jpg', title:'PNG / WebP → JPEG', category:'Image', glyph:'JPEG', description:'Convert an image to a compatible JPEG with a white background.', ext:'jpg', mime:'image/jpeg', accepts:'image', opts:['width','imageQuality'], browserImage:{format:'image/jpeg',width:'selected',background:'#ffffff'}, build:c=>['-i',c.input,'-frames:v','1','-vf',`scale='min(${c.imageWidth},iw)':-1,format=yuvj420p`,'-q:v',String(Math.max(2,Math.round((100-Number(c.imageQuality))/5)+2)),c.output]},
+    {id:'image-resize-1080', title:'Resize image to 1080 px', category:'Image', glyph:'1080', description:'Resize the longest practical width to 1080 pixels and save PNG.', ext:'png', mime:'image/png', accepts:'image', opts:[], browserImage:{format:'image/png',width:1080}, build:c=>['-i',c.input,'-frames:v','1','-vf',"scale='min(1080,iw)':-1",c.output]},
+    {id:'image-resize-720', title:'Resize image to 720 px', category:'Image', glyph:'720', description:'Resize the width to at most 720 pixels and save PNG.', ext:'png', mime:'image/png', accepts:'image', opts:[], browserImage:{format:'image/png',width:720}, build:c=>['-i',c.input,'-frames:v','1','-vf',"scale='min(720,iw)':-1",c.output]},
+    {id:'image-resize-512', title:'Resize image to 512 px', category:'Image', glyph:'512', description:'Create a compact 512-pixel PNG.', ext:'png', mime:'image/png', accepts:'image', opts:[], browserImage:{format:'image/png',width:512}, build:c=>['-i',c.input,'-frames:v','1','-vf',"scale='min(512,iw)':-1",c.output]},
+    {id:'image-compress-jpg', title:'Compress image → JPEG', category:'Image', glyph:'SMALL', description:'Create a smaller JPEG using the selected image quality.', ext:'jpg', mime:'image/jpeg', accepts:'image', opts:['width','imageQuality'], browserImage:{format:'image/jpeg',width:'selected',background:'#ffffff'}, build:c=>['-i',c.input,'-frames:v','1','-vf',`scale='min(${c.imageWidth},iw)':-1,format=yuvj420p`,'-q:v',String(Math.max(2,Math.round((100-Number(c.imageQuality))/5)+2)),c.output]},
+    {id:'image-grayscale', title:'Image → grayscale PNG', category:'Image', glyph:'B&W', description:'Remove color and save a lossless grayscale PNG.', ext:'png', mime:'image/png', accepts:'image', opts:[], browserImage:{format:'image/png',grayscale:true}, build:c=>['-i',c.input,'-frames:v','1','-vf','format=gray',c.output]},
+    {id:'image-flip', title:'Flip image horizontally', category:'Image', glyph:'FLIP', description:'Mirror an image and save it as PNG.', ext:'png', mime:'image/png', accepts:'image', opts:[], browserImage:{format:'image/png',flip:true}, build:c=>['-i',c.input,'-frames:v','1','-vf','hflip',c.output]}
+  ];
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    selectedToolId: 'video-mp3',
+    convertFiles: [],
+    engine: null,
+    engineLoading: null,
+    busy: false,
+    toolCategory: 'All',
+    subtitleFormat: 'txt',
+    sourceSubtitleName: 'translation.txt',
+    translatedFormat: 'txt',
+    captionVideo: null,
+    linkedFile: null,
+    recognition: null,
+    recognitionRunning: false,
+    transcriptionFile: null,
+    transcriber: null,
+    transcriberLoading: null,
+    activeProgressPrefix: 'convert',
+    objectUrls: new Set(),
+    screenRecorder: null,
+    screenStream: null,
+    screenChunks: [],
+    screenTimer: null,
+    screenStartedAt: 0,
+    dubRun: null
+  };
+
+  let toastTimer = null;
+  function toast(message) {
+    clearTimeout(toastTimer);
+    $('toast').textContent = message;
+    $('toast').classList.add('show');
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2800);
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
+  }
+  function safeName(name) {
+    return String(name || 'file').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 90) || 'file';
+  }
+  function baseName(name) { return String(name || 'file').replace(/\.[^/.]+$/, ''); }
+  function extensionOf(name) { const m = String(name || '').toLowerCase().match(/\.([a-z0-9]{1,8})(?:$|[?#])/); return m ? m[1] : ''; }
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return '—';
+    const units = ['B','KB','MB','GB']; let value = bytes; let i = 0;
+    while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+    return `${value >= 10 || i === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[i]}`;
+  }
+  function makeObjectURL(blob) { const url = URL.createObjectURL(blob); state.objectUrls.add(url); return url; }
+  function downloadBlob(blob, filename) {
+    const url = makeObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { URL.revokeObjectURL(url); state.objectUrls.delete(url); }, 4000);
+  }
+  function triggerDownloadURL(url, filename) { const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); }
+  function selectedTool() { return TOOLS.find(t => t.id === state.selectedToolId) || TOOLS[0]; }
+
+  function setProgress(prefix, value, label) {
+    const v = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+    $(`${prefix}ProgressWrap`).classList.remove('hidden');
+    $(`${prefix}ProgressBar`).style.width = `${v}%`;
+    $(`${prefix}ProgressText`).textContent = `${Math.round(v)}%`;
+    if (label) $(`${prefix}ProgressLabel`).textContent = label;
+  }
+  function hideProgress(prefix, delay=500) { setTimeout(() => $(`${prefix}ProgressWrap`).classList.add('hidden'), delay); }
+
+  function initTabs() {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('[data-panel]').forEach(panel => panel.classList.toggle('hidden', panel.dataset.panel !== tab));
+      window.scrollTo({ top: Math.max(0, document.querySelector('.studio-shell').offsetTop - 18), behavior: 'smooth' });
+    }));
+  }
+
+  function renderSelectedTool() {
+    const tool = selectedTool();
+    $('selectedToolCard').innerHTML = `<div class="selected-tool-top"><div class="tool-glyph">${escapeHTML(tool.glyph)}</div><div><h3>${escapeHTML(tool.title)}</h3><span class="tag">${escapeHTML(tool.category)}</span></div></div><p>${escapeHTML(tool.description)}</p>`;
+    document.querySelectorAll('.quick-chip').forEach(chip => chip.classList.toggle('active', chip.dataset.tool === tool.id));
+    const opts = new Set(tool.opts || []);
+    $('audioBitrateField').classList.toggle('hidden', !opts.has('audio'));
+    $('videoQualityField').classList.toggle('hidden', !opts.has('video'));
+    $('gifFpsField').classList.toggle('hidden', !opts.has('gif'));
+    $('startTimeField').classList.toggle('hidden', !(opts.has('trim') || opts.has('start')));
+    $('durationField').classList.toggle('hidden', !opts.has('trim'));
+    $('imageWidthField').classList.toggle('hidden', !opts.has('width'));
+    $('imageQualityField').classList.toggle('hidden', !opts.has('imageQuality'));
+    const acceptMap = { video:'video/*,.mkv,.avi,.mov,.webm,.mp4,.ogv', audio:'audio/*,.flac,.m4a,.aac,.opus,.ogg,.wav,.mp3', image:'image/*' };
+    const accepts = tool.accepts.split(',').map(k => acceptMap[k]).filter(Boolean).join(',');
+    $('convertFileInput').accept = accepts;
+  }
+
+  function initTools() {
+    document.querySelectorAll('[data-tool-total]').forEach(node => { node.textContent = TOOLS.length; });
+    const quick = ['video-mp3','audio-mp3','video-mp4','image-jpg','image-webp'];
+    $('quickTools').innerHTML = quick.map(id => { const t = TOOLS.find(x => x.id === id); return `<button class="quick-chip" data-tool="${t.id}" type="button">${escapeHTML(t.title)}</button>`; }).join('');
+    $('quickTools').addEventListener('click', e => { const btn = e.target.closest('[data-tool]'); if (!btn) return; state.selectedToolId = btn.dataset.tool; renderSelectedTool(); });
+    const categories = ['All','Audio','Video','Image','Utility'];
+    $('toolCategories').innerHTML = categories.map(cat => `<button class="category-pill ${cat === 'All' ? 'active' : ''}" data-category="${cat}" type="button">${cat}</button>`).join('');
+    $('toolCategories').addEventListener('click', e => { const btn = e.target.closest('[data-category]'); if (!btn) return; state.toolCategory = btn.dataset.category; document.querySelectorAll('.category-pill').forEach(x => x.classList.toggle('active', x === btn)); renderToolGrid(); });
+    $('toolSearch').addEventListener('input', renderToolGrid);
+    $('browseToolsBtn').addEventListener('click', () => { renderToolGrid(); $('toolDialog').showModal(); setTimeout(() => $('toolSearch').focus(), 50); });
+    $('closeToolDialog').addEventListener('click', () => $('toolDialog').close());
+    $('toolDialog').addEventListener('click', e => { if (e.target === $('toolDialog')) $('toolDialog').close(); });
+    $('toolGrid').addEventListener('click', e => { const card = e.target.closest('[data-tool]'); if (!card) return; state.selectedToolId = card.dataset.tool; renderSelectedTool(); $('toolDialog').close(); });
+    renderSelectedTool();
+  }
+
+  function renderToolGrid() {
+    const q = $('toolSearch').value.trim().toLowerCase();
+    const filtered = TOOLS.filter(tool => (state.toolCategory === 'All' || tool.category === state.toolCategory) && (!q || `${tool.title} ${tool.description} ${tool.glyph} ${tool.category}`.toLowerCase().includes(q)));
+    $('toolCountBadge').textContent = `${filtered.length} tool${filtered.length === 1 ? '' : 's'}`;
+    $('toolGrid').innerHTML = filtered.map(tool => `<button type="button" class="tool-card ${tool.id === state.selectedToolId ? 'selected' : ''}" data-tool="${tool.id}"><span class="tag">${escapeHTML(tool.category)}</span><h4>${escapeHTML(tool.title)}</h4><p>${escapeHTML(tool.description)}</p></button>`).join('') || '<p class="section-note">No tools match that search.</p>';
+  }
+
+  function initFileDrop() {
+    const zone = $('convertDrop'); const input = $('convertFileInput');
+    const open = () => input.click();
+    zone.addEventListener('click', open);
+    zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    input.addEventListener('change', () => { addConvertFiles([...input.files]); input.value = ''; });
+    ['dragenter','dragover'].forEach(type => zone.addEventListener(type, e => { e.preventDefault(); zone.classList.add('dragging'); }));
+    ['dragleave','drop'].forEach(type => zone.addEventListener(type, e => { e.preventDefault(); zone.classList.remove('dragging'); }));
+    zone.addEventListener('drop', e => addConvertFiles([...e.dataTransfer.files]));
+    $('convertFileList').addEventListener('click', e => { const btn = e.target.closest('[data-remove-file]'); if (!btn) return; state.convertFiles.splice(Number(btn.dataset.removeFile), 1); renderConvertFiles(); });
+  }
+  function addConvertFiles(files) {
+    if (!files.length) return;
+    state.convertFiles.push(...files);
+    renderConvertFiles();
+    const big = files.find(f => f.size > 250 * 1024 * 1024);
+    if (big) toast('Large files can exceed browser memory. Start with a smaller file if conversion fails.');
+  }
+  function renderConvertFiles() {
+    $('convertFileList').innerHTML = state.convertFiles.map((file, index) => `<div class="file-row"><div class="file-kind">${ICONS.file}</div><div class="file-meta"><b>${escapeHTML(file.name)}</b><span>${formatBytes(file.size)} · ${escapeHTML(file.type || extensionOf(file.name).toUpperCase() || 'media')}</span></div><button class="icon-btn" type="button" data-remove-file="${index}" aria-label="Remove file">×</button></div>`).join('');
+  }
+
+  const WORKER_BRIDGE_SOURCE = String.raw`
+  ;(() => {
+    'use strict';
+    let ffmpeg = null;
+    const post = (id, type, data, transfer=[]) => self.postMessage({id, type, data}, transfer);
+    async function loadCore(data) {
+      const factory = typeof createFFmpegCore === 'function' ? createFFmpegCore : self.createFFmpegCore;
+      if (typeof factory !== 'function') throw new Error('FFmpeg core did not initialize inside the worker.');
+      const wasmBinary = data.wasm instanceof Uint8Array ? data.wasm : new Uint8Array(data.wasm);
+      ffmpeg = await factory({ wasmBinary });
+      ffmpeg.setLogger(data => post(null, 'LOG', data));
+      ffmpeg.setProgress(data => post(null, 'PROGRESS', data));
+      return true;
+    }
+    self.onmessage = async event => {
+      const {id, type, data} = event.data || {};
+      try {
+        if (type !== 'LOAD' && !ffmpeg) throw new Error('FFmpeg is not loaded.');
+        let result = true;
+        if (type === 'LOAD') result = await loadCore(data);
+        else if (type === 'WRITE_FILE') { ffmpeg.FS.writeFile(data.path, data.data); result = true; }
+        else if (type === 'READ_FILE') result = ffmpeg.FS.readFile(data.path, {encoding: data.encoding || 'binary'});
+        else if (type === 'DELETE_FILE') { try { ffmpeg.FS.unlink(data.path); } catch (_) {} result = true; }
+        else if (type === 'EXEC') {
+          ffmpeg.setTimeout(data.timeout ?? -1);
+          ffmpeg.exec(...data.args);
+          result = ffmpeg.ret;
+          ffmpeg.reset();
+        } else throw new Error('Unknown worker command: ' + type);
+        const transfer = result instanceof Uint8Array ? [result.buffer] : [];
+        post(id, type, result, transfer);
+      } catch (error) {
+        post(id, 'ERROR', error && error.message ? error.message : String(error));
+      }
+    };
+  })();
+  `;
+
+  class FluxFFmpeg {
+    constructor(coreScript) {
+      this.coreScript = coreScript;
+      this.worker = null;
+      this.pending = new Map();
+      this.id = 0;
+      this.loaded = false;
+      this.logListeners = [];
+      this.progressListeners = [];
+    }
+    startWorker() {
+      if (this.worker) return;
+      // The FFmpeg core source is placed directly inside the worker. This avoids
+      // importScripts(blob:...) failures that occur in some browsers and privacy modes.
+      const workerURL = URL.createObjectURL(new Blob([this.coreScript, '\n', WORKER_BRIDGE_SOURCE], {type:'text/javascript'}));
+      this.worker = new Worker(workerURL);
+      this.coreScript = '';
+      setTimeout(() => URL.revokeObjectURL(workerURL), 1500);
+      this.worker.onmessage = event => {
+        const {id, type, data} = event.data || {};
+        if (type === 'LOG') { this.logListeners.forEach(fn => fn(data)); return; }
+        if (type === 'PROGRESS') { this.progressListeners.forEach(fn => fn(data)); return; }
+        const pending = this.pending.get(id);
+        if (!pending) return;
+        this.pending.delete(id);
+        if (type === 'ERROR') pending.reject(new Error(data)); else pending.resolve(data);
+      };
+      this.worker.onerror = event => {
+        const error = new Error(event.message || 'FFmpeg worker failed.');
+        this.pending.forEach(p => p.reject(error)); this.pending.clear();
+      };
+    }
+    send(type, data, transfer=[]) {
+      this.startWorker();
+      return new Promise((resolve, reject) => {
+        const id = ++this.id;
+        this.pending.set(id, {resolve, reject});
+        this.worker.postMessage({id, type, data}, transfer);
+      });
+    }
+    on(type, fn) { (type === 'progress' ? this.progressListeners : this.logListeners).push(fn); }
+    async load(wasmBuffer) {
+      const bytes = wasmBuffer instanceof Uint8Array ? wasmBuffer : new Uint8Array(wasmBuffer);
+      const result = await this.send('LOAD', {wasm: bytes}, [bytes.buffer]);
+      this.loaded = true;
+      return result;
+    }
+    async writeFile(path, data) { return this.send('WRITE_FILE', {path, data}, data instanceof Uint8Array ? [data.buffer] : []); }
+    async readFile(path) { return this.send('READ_FILE', {path, encoding:'binary'}); }
+    async deleteFile(path) { return this.send('DELETE_FILE', {path}); }
+    async exec(args) { return this.send('EXEC', {args, timeout:-1}); }
+    terminate() {
+      if (this.worker) this.worker.terminate();
+      this.worker = null; this.loaded = false;
+      this.pending.forEach(p => p.reject(new Error('Conversion canceled.'))); this.pending.clear();
+    }
+  }
+
+  const CACHE_DB = 'fluxdrop-engine-cache-v2';
+  function openCacheDB() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) { resolve(null); return; }
+      const request = indexedDB.open(CACHE_DB, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('assets');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  async function cacheGet(key) {
+    try { const db = await openCacheDB(); if (!db) return null; return await new Promise((resolve, reject) => { const tx = db.transaction('assets','readonly'); const req = tx.objectStore('assets').get(key); req.onsuccess = () => resolve(req.result || null); req.onerror = () => reject(req.error); }); } catch { return null; }
+  }
+  async function cachePut(key, value) {
+    try { const db = await openCacheDB(); if (!db) return; await new Promise((resolve, reject) => { const tx = db.transaction('assets','readwrite'); tx.objectStore('assets').put(value, key); tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); }); } catch {}
+  }
+  async function clearEngineCache() {
+    try {
+      state.engine?.terminate?.();
+      state.engine = null;
+      if ('indexedDB' in window) await new Promise((resolve, reject) => {
+        const req = indexedDB.deleteDatabase(CACHE_DB);
+        req.onsuccess = () => resolve(); req.onerror = () => reject(req.error); req.onblocked = () => resolve();
+      });
+      setEngineStatus('', 'Media engine not loaded', 'The fixed worker-safe engine will download on the next conversion.');
+      toast('Engine cache cleared. It will download again next time.');
+    } catch { toast('Could not clear the engine cache.'); }
+  }
+
+  async function fetchAssetBuffer(url, onProgress) {
+    const cached = await cacheGet(url);
+    if (cached?.buffer) {
+      const buffer = cached.buffer instanceof ArrayBuffer ? cached.buffer : cached.buffer.buffer;
+      onProgress?.(100, true);
+      return buffer.slice(0);
+    }
+    const response = await fetch(url, {mode:'cors', cache:'force-cache'});
+    if (!response.ok) throw new Error(`Engine download failed (${response.status}).`);
+    const total = Number(response.headers.get('content-length')) || 0;
+    if (!response.body) {
+      const buffer = await response.arrayBuffer();
+      await cachePut(url, {buffer});
+      onProgress?.(100, false);
+      return buffer;
+    }
+    const reader = response.body.getReader(); const chunks = []; let received = 0;
+    while (true) {
+      const {done, value} = await reader.read(); if (done) break;
+      chunks.push(value); received += value.byteLength;
+      if (total) onProgress?.(received / total * 100, false);
+    }
+    const merged = new Uint8Array(received); let offset = 0;
+    for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+    const buffer = merged.buffer;
+    await cachePut(url, {buffer});
+    onProgress?.(100, false);
+    return buffer;
+  }
+
+  function setEngineStatus(status, title, detail) {
+    $('engineDot').className = `status-dot ${status || ''}`;
+    $('engineTitle').textContent = title;
+    $('engineDetail').textContent = detail;
+  }
+
+  async function ensureEngine(progressPrefix='convert') {
+    state.activeProgressPrefix = progressPrefix;
+    if (state.engine?.loaded) return state.engine;
+    if (state.engineLoading) return state.engineLoading;
+    state.engineLoading = (async () => {
+      setEngineStatus('loading','Loading media engine','Downloading the worker-safe FFmpeg core…');
+      setProgress(progressPrefix, 2, 'Loading FFmpeg engine…');
+      const bases = [
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd',
+        'https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd'
+      ];
+      let lastError = null;
+      for (const base of bases) {
+        let engine = null;
+        try {
+          const coreBuffer = await fetchAssetBuffer(`${base}/ffmpeg-core.js`, (p,cached) => {
+            setProgress(progressPrefix, 2 + p * .08, cached ? 'Engine code loaded from cache' : 'Downloading engine code…');
+          });
+          const wasmBuffer = await fetchAssetBuffer(`${base}/ffmpeg-core.wasm`, (p,cached) => {
+            setProgress(progressPrefix, 10 + p * .68, cached ? 'Engine loaded from browser cache' : 'Downloading media engine…');
+          });
+          const coreScript = new TextDecoder().decode(coreBuffer);
+          engine = new FluxFFmpeg(coreScript);
+          engine.on('progress', data => {
+            if (!state.busy) return;
+            const raw = Number(data?.progress);
+            const prefix = state.activeProgressPrefix || progressPrefix;
+            if (Number.isFinite(raw) && raw >= 0) setProgress(prefix, 80 + Math.min(1, raw) * 19, 'Processing media…');
+          });
+          engine.on('log', data => { if (data?.message) console.debug('[ffmpeg]', data.message); });
+          await engine.load(wasmBuffer);
+          state.engine = engine;
+          setEngineStatus('ready','Media engine ready','Worker-safe core loaded and cached in this browser.');
+          setProgress(progressPrefix, 100, 'Engine ready'); hideProgress(progressPrefix, 450);
+          return engine;
+        } catch (error) {
+          lastError = error;
+          engine?.terminate?.();
+          console.warn('FFmpeg source failed, trying the next CDN:', error);
+        }
+      }
+      setEngineStatus('error','Could not load media engine','The browser or network blocked both FFmpeg sources.');
+      throw lastError || new Error('Could not load FFmpeg.');
+    })().finally(() => { state.engineLoading = null; });
+    return state.engineLoading;
+  }
+
+  function buildContext(file, tool, index) {
+    const inExt = extensionOf(file.name) || (file.type.includes('audio') ? 'audio' : file.type.includes('image') ? 'img' : 'media');
+    const input = `input_${Date.now()}_${index}.${safeName(inExt)}`;
+    const output = `output_${Date.now()}_${index}.${tool.ext}`;
+    return {
+      input, output,
+      audioBitrate: $('audioBitrate').value,
+      videoCrf: $('videoCrf').value,
+      gifFps: $('gifFps').value,
+      start: $('startTime').value.trim() || '00:00:00',
+      duration: $('duration').value.trim() || '00:00:10',
+      imageWidth: $('imageWidth').value,
+      imageQuality: $('imageQuality').value
+    };
+  }
+
+  async function decodeImageSource(file) {
+    if ('createImageBitmap' in window) {
+      try { const bitmap = await createImageBitmap(file, {imageOrientation:'from-image'}); return {source:bitmap,width:bitmap.width,height:bitmap.height,close:() => bitmap.close?.()}; }
+      catch (error) { console.info('createImageBitmap failed, using an Image element:', error); }
+    }
+    const url = makeObjectURL(file);
+    const image = new Image(); image.decoding = 'async'; image.src = url;
+    await new Promise((resolve,reject) => { image.onload=resolve; image.onerror=() => reject(new Error('This image format could not be decoded by the browser.')); });
+    return {source:image,width:image.naturalWidth,height:image.naturalHeight,close:() => { URL.revokeObjectURL(url); state.objectUrls.delete(url); }};
+  }
+
+  async function convertImageInBrowser(file, tool) {
+    const decoded = await decodeImageSource(file);
+    try {
+      const spec = tool.browserImage || {};
+      const requested = spec.width === 'selected' ? Number($('imageWidth').value) : Number(spec.width);
+      const width = Number.isFinite(requested) && requested > 0 ? Math.min(decoded.width, requested) : decoded.width;
+      const height = Math.max(1, Math.round(decoded.height * (width / decoded.width)));
+      const canvas = document.createElement('canvas'); canvas.width = Math.max(1,Math.round(width)); canvas.height = height;
+      const ctx = canvas.getContext('2d',{alpha:spec.format !== 'image/jpeg'});
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      if (spec.background) { ctx.fillStyle = spec.background; ctx.fillRect(0,0,canvas.width,canvas.height); }
+      ctx.save();
+      if (spec.flip) { ctx.translate(canvas.width,0); ctx.scale(-1,1); }
+      if (spec.grayscale) ctx.filter = 'grayscale(1)';
+      ctx.drawImage(decoded.source,0,0,canvas.width,canvas.height);
+      ctx.restore();
+      const quality = Math.max(.1,Math.min(1,Number($('imageQuality').value || 85)/100));
+      return await new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('The browser could not encode this image format.')), spec.format || tool.mime, quality));
+    } finally { decoded.close(); }
+  }
+
+  async function runConversion() {
+    if (state.busy) { toast('A conversion is already running.'); return; }
+    if (!state.convertFiles.length) { toast('Choose at least one file first.'); return; }
+    const tool = selectedTool();
+    state.busy = true; state.activeProgressPrefix = 'convert'; $('convertBtn').disabled = true; $('convertBtn').textContent = 'Converting…';
+    try {
+      const engine = tool.browserImage ? null : await ensureEngine('convert');
+      for (let i = 0; i < state.convertFiles.length; i++) {
+        const file = state.convertFiles[i];
+        setProgress('convert', 1, `Preparing ${file.name} (${i+1}/${state.convertFiles.length})…`);
+        let blob;
+        if (tool.browserImage) {
+          if (!(file.type.startsWith('image/') || ['png','jpg','jpeg','webp','bmp','gif'].includes(extensionOf(file.name)))) throw new Error(`${file.name} is not a supported still image.`);
+          setProgress('convert', 28, `Converting ${file.name} in the browser…`);
+          blob = await convertImageInBrowser(file,tool);
+        } else {
+          const ctx = buildContext(file, tool, i);
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          await engine.writeFile(ctx.input, bytes);
+          const args = tool.build(ctx);
+          setProgress('convert', 12, `Converting ${file.name}…`);
+          const exitCode = await engine.exec(args);
+          if (exitCode !== 0) throw new Error(`FFmpeg stopped with code ${exitCode}. This input or codec may not be supported.`);
+          const data = await engine.readFile(ctx.output);
+          blob = new Blob([data], {type:tool.mime});
+          await engine.deleteFile(ctx.input); await engine.deleteFile(ctx.output);
+        }
+        const filename = `${safeName(baseName(file.name))}_${tool.id}.${tool.ext}`;
+        addConversionResult(blob, filename, tool, file);
+        setProgress('convert', 100, `${file.name} complete`);
+      }
+      toast(`Finished ${state.convertFiles.length} conversion${state.convertFiles.length === 1 ? '' : 's'}.`);
+      hideProgress('convert', 700);
+    } catch (error) {
+      console.error(error); const detail = error.message || String(error); setEngineStatus('error','Conversion error', detail); toast(detail.includes('fetch') || detail.includes('load') ? 'The media engine could not download. Check the connection or browser blocking settings.' : detail);
+    } finally {
+      state.busy = false; $('convertBtn').disabled = false; $('convertBtn').innerHTML = `${ICONS.download} Start conversion`;
+    }
+  }
+
+  function addConversionResult(blob, filename, tool, sourceFile) {
+    const url = makeObjectURL(blob);
+    const row = document.createElement('div'); row.className = 'result-card';
+    row.innerHTML = `<div class="result-icon">${ICONS.check}</div><div class="result-meta"><b>${escapeHTML(filename)}</b><span>${escapeHTML(tool.title)} · ${formatBytes(blob.size)} · from ${escapeHTML(sourceFile.name)}</span></div><div class="result-actions"><button class="btn secondary small" type="button" data-preview>Preview</button><a class="btn good small" href="${url}" download="${escapeHTML(filename)}">Download</a></div>`;
+    row.querySelector('[data-preview]').addEventListener('click', () => openPreview(url, tool.mime, filename));
+    $('convertResults').prepend(row);
+  }
+
+  function openPreview(url, mime, title) {
+    const win = window.open('', '_blank');
+    if (win) win.opener = null;
+    if (!win) { toast('The browser blocked the preview window.'); return; }
+    const tag = mime.startsWith('audio/') ? `<audio src="${url}" controls autoplay></audio>` : mime.startsWith('video/') ? `<video src="${url}" controls autoplay></video>` : `<img src="${url}" alt="Preview" />`;
+    win.document.write(`<!doctype html><title>${escapeHTML(title)}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070516;color:white;font-family:system-ui;padding:20px;box-sizing:border-box}video,img{max-width:100%;max-height:90vh;border-radius:16px}audio{width:min(720px,90vw)}</style>${tag}`); win.document.close();
+  }
+
+  function populateLanguages() {
+    const options = LANGUAGES.map(([code,name]) => `<option value="${code}">${escapeHTML(name)}</option>`).join('');
+    $('sourceLanguage').innerHTML = `<option value="auto">Auto-detect speech / text</option>${options}`;
+    $('targetLanguage').innerHTML = options;
+    $('sourceLanguage').value = 'auto'; $('targetLanguage').value = 'cs';
+  }
+
+  function normalizeLanguageCode(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    const names = {english:'en',czech:'cs',slovak:'sk',chinese:'zh-CN',mandarin:'zh-CN',hindi:'hi',spanish:'es',german:'de',french:'fr',polish:'pl',ukrainian:'uk',russian:'ru',italian:'it',portuguese:'pt',japanese:'ja',korean:'ko',arabic:'ar',turkish:'tr',dutch:'nl',swedish:'sv',norwegian:'no',danish:'da',finnish:'fi',greek:'el',romanian:'ro',hungarian:'hu',bulgarian:'bg',croatian:'hr',slovenian:'sl',serbian:'sr',vietnamese:'vi',indonesian:'id',thai:'th',hebrew:'he',persian:'fa',bengali:'bn',urdu:'ur',malay:'ms'};
+    if (names[raw]) return names[raw];
+    const exact = LANGUAGES.find(([code]) => code.toLowerCase() === raw);
+    if (exact) return exact[0];
+    const base = raw.split(/[-_]/)[0];
+    const byBase = LANGUAGES.find(([code]) => code.toLowerCase().split('-')[0] === base);
+    return byBase?.[0] || '';
+  }
+
+  async function detectSourceLanguage(text) {
+    const sample = String(text || '').replace(/\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->[^\n]+/g, ' ').replace(/^\d+$/gm, ' ').slice(0, 5000).trim();
+    if (!sample) return '';
+    if ('LanguageDetector' in self) {
+      try {
+        const detector = await LanguageDetector.create({monitor(monitor) { monitor.addEventListener('downloadprogress', e => { $('translationStatus').textContent = `Downloading language detector… ${Math.round((e.loaded || 0) * 100)}%`; }); }});
+        const results = await detector.detect(sample);
+        detector.destroy?.();
+        const code = normalizeLanguageCode(results?.[0]?.detectedLanguage);
+        if (code) return code;
+      } catch (error) { console.info('Browser language detector unavailable:', error); }
+    }
+    if (/\p{Script=Han}/u.test(sample)) return 'zh-CN';
+    if (/\p{Script=Devanagari}/u.test(sample)) return 'hi';
+    if (/[ôľĺŕäťďň]/i.test(sample)) return 'sk';
+    if (/[řěůčšžýáíé]/i.test(sample)) return 'cs';
+    if (/\p{Script=Cyrillic}/u.test(sample)) return /[іїєґ]/i.test(sample) ? 'uk' : 'ru';
+    return 'en';
+  }
+
+  function detectTextFormat(text) {
+    const trimmed = text.trim();
+    if (/^WEBVTT(?:\s|$)/i.test(trimmed)) return 'vtt';
+    if (/\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}/.test(trimmed)) return 'srt';
+    return 'txt';
+  }
+  function updateSourceFormat() {
+    state.subtitleFormat = detectTextFormat($('sourceText').value);
+    $('sourceFormatNote').textContent = state.subtitleFormat === 'srt' ? 'SRT subtitle timing detected' : state.subtitleFormat === 'vtt' ? 'WebVTT subtitle timing detected' : 'Plain text';
+  }
+
+  function parseSubtitleBlocks(text, format) {
+    const normalized = text.replace(/\r\n?/g,'\n');
+    if (format === 'txt') return [{prefix:[], text:normalized, suffix:[]}];
+    const blocks = normalized.split(/\n{2,}/);
+    return blocks.map((block, index) => {
+      const lines = block.split('\n');
+      if (format === 'vtt' && index === 0 && lines[0]?.startsWith('WEBVTT')) {
+        if (lines.length === 1) return {prefix:lines, text:'', suffix:[]};
+        const timingIndex = lines.findIndex(line => line.includes('-->'));
+        if (timingIndex < 0) return {prefix:lines, text:'', suffix:[]};
+        return {prefix:lines.slice(0,timingIndex+1), text:lines.slice(timingIndex+1).join('\n'), suffix:[]};
+      }
+      const timingIndex = lines.findIndex(line => line.includes('-->'));
+      if (timingIndex < 0) return {prefix:[], text:block, suffix:[]};
+      return {prefix:lines.slice(0,timingIndex+1), text:lines.slice(timingIndex+1).join('\n'), suffix:[]};
+    });
+  }
+  function rebuildSubtitle(blocks) { return blocks.map(b => [...b.prefix, b.text, ...b.suffix].filter((x,i,arr) => !(x === '' && arr.length === 1)).join('\n')).join('\n\n'); }
+
+  function splitByUtf8(text, maxBytes=430) {
+    if (new TextEncoder().encode(text).length <= maxBytes) return [text];
+    const parts = text.split(/(?<=[.!?。！？])\s+|\n+/).filter(Boolean); const out = []; let current = '';
+    for (const part of parts) {
+      const candidate = current ? `${current} ${part}` : part;
+      if (new TextEncoder().encode(candidate).length <= maxBytes) { current = candidate; continue; }
+      if (current) out.push(current);
+      if (new TextEncoder().encode(part).length <= maxBytes) { current = part; continue; }
+      let chunk = '';
+      for (const ch of part) {
+        if (new TextEncoder().encode(chunk + ch).length > maxBytes) { out.push(chunk); chunk = ch; } else chunk += ch;
+      }
+      current = chunk;
+    }
+    if (current) out.push(current); return out;
+  }
+
+  async function translateLocal(text, sourceLanguage, targetLanguage, onDownload) {
+    if (sourceLanguage === 'auto') throw new Error('Detect the source language before using the local translator.');
+    if (!('Translator' in self)) throw new Error('On-device Translator API is unavailable in this browser.');
+    let translator;
+    const options = {sourceLanguage, targetLanguage, monitor(monitor) { monitor.addEventListener('downloadprogress', e => onDownload?.(Math.round((e.loaded || 0) * 100))); }};
+    if (typeof Translator.availability === 'function') {
+      const availability = await Translator.availability({sourceLanguage, targetLanguage});
+      if (availability === 'unavailable' || availability === 'no') throw new Error('This on-device language pair is unavailable.');
+    }
+    translator = await Translator.create(options);
+    const result = await translator.translate(text);
+    translator.destroy?.();
+    return result;
+  }
+
+  function decodeEntities(text) { const area = document.createElement('textarea'); area.innerHTML = text; return area.value; }
+  async function translateOnline(text, sourceLanguage, targetLanguage) {
+    const chunks = splitByUtf8(text, 430); const translated = [];
+    for (let i = 0; i < chunks.length; i++) {
+      $('translationStatus').textContent = `No-key translation ${i+1}/${chunks.length}…`;
+      const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 20000);
+      try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunks[i])}&langpair=${encodeURIComponent(sourceLanguage)}%7C${encodeURIComponent(targetLanguage)}`;
+        const response = await fetch(url, {signal:controller.signal});
+        if (!response.ok) throw new Error(`Translation service returned ${response.status}.`);
+        const json = await response.json();
+        const result = json?.responseData?.translatedText;
+        if (!result) throw new Error(json?.responseDetails || 'Translation service returned no text.');
+        translated.push(decodeEntities(result));
+      } finally { clearTimeout(timer); }
+    }
+    return translated.join(' ');
+  }
+
+  async function translatePiece(text, sourceLanguage, targetLanguage, mode) {
+    if (!text.trim()) return text;
+    if (sourceLanguage === targetLanguage) return text;
+    if (mode !== 'online') {
+      try { return await translateLocal(text, sourceLanguage, targetLanguage, p => { $('translationStatus').textContent = `Downloading on-device language pack… ${p}%`; }); }
+      catch (error) { if (mode === 'local') throw error; console.info('Local translator unavailable, using fallback:', error); }
+    }
+    return translateOnline(text, sourceLanguage, targetLanguage);
+  }
+
+  async function runTranslation() {
+    const source = $('sourceText').value;
+    if (!source.trim()) { toast('Paste text or open a subtitle file first.'); return false; }
+    let src = $('sourceLanguage').value; const tgt = $('targetLanguage').value, mode = $('translationMode').value;
+    $('translateBtn').disabled = true; $('translateBtn').textContent = 'Translating…'; $('translationStatus').textContent = 'Preparing translation…';
+    try {
+      if (src === 'auto') {
+        $('translationStatus').textContent = 'Detecting source language…';
+        src = await detectSourceLanguage(source);
+        if (!src) throw new Error('Could not detect the source language. Choose it manually.');
+        $('sourceLanguage').value = src;
+        $('translatorBadge').textContent = `Detected ${LANGUAGES.find(([code]) => code === src)?.[1] || src}`;
+      }
+      const format = detectTextFormat(source); const blocks = parseSubtitleBlocks(source, format); const translatable = blocks.filter(b => b.text.trim());
+      let done = 0;
+      for (const block of translatable) {
+        $('translationStatus').textContent = `Translating ${done+1}/${translatable.length}…`;
+        const lines = block.text.split('\n'); const translatedLines = [];
+        for (const line of lines) translatedLines.push(await translatePiece(line, src, tgt, mode));
+        block.text = translatedLines.join('\n'); done++;
+      }
+      const result = rebuildSubtitle(blocks);
+      $('translatedText').value = result;
+      state.translatedFormat = format;
+      $('translationStatus').textContent = mode === 'online' ? 'Translated with no-key online fallback' : 'Translation complete';
+      toast('Translation complete.');
+      return true;
+    } catch (error) {
+      console.error(error); $('translationStatus').textContent = error.message || 'Translation failed'; toast(error.message || 'Translation failed.');
+      return false;
+    } finally {
+      $('translateBtn').disabled = false; $('translateBtn').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h9M8.5 3v2M6 5c.7 4.2 3.3 7.4 7 9"/><path d="m14 21 4-9 4 9M15.5 17.5h5"/></svg> Translate`;
+    }
+  }
+
+  async function copyTextSafe(text) {
+    try {
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
+    } catch {}
+    const area = document.createElement('textarea'); area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+    document.body.appendChild(area); area.select();
+    let copied = false; try { copied = document.execCommand('copy'); } catch {}
+    area.remove(); return copied;
+  }
+
+  function initTranslation() {
+    populateLanguages(); updateSourceFormat();
+    $('transcribeFileInput').addEventListener('change', () => {
+      state.transcriptionFile = $('transcribeFileInput').files?.[0] || null;
+      if (state.transcriptionFile && (state.transcriptionFile.type.startsWith('video/') || ['mp4','webm','mov','mkv','avi','ogv'].includes(extensionOf(state.transcriptionFile.name)))) state.captionVideo = state.transcriptionFile;
+      $('transcribeFileNote').textContent = state.transcriptionFile
+        ? `${state.transcriptionFile.name} · ${formatBytes(state.transcriptionFile.size)} · speech will be detected locally${$('autoTranscribeToggle').checked ? ' automatically' : ''}`
+        : 'Choose a file to detect its speech automatically.';
+      if (state.transcriptionFile && $('autoTranscribeToggle').checked) setTimeout(() => transcribeMedia(true), 0);
+    });
+    $('transcribeMediaBtn').addEventListener('click', () => transcribeMedia(true));
+    $('sourceText').addEventListener('input', updateSourceFormat);
+    $('uploadSubtitleBtn').addEventListener('click', () => $('subtitleFileInput').click());
+    $('subtitleFileInput').addEventListener('change', async () => {
+      const file = $('subtitleFileInput').files?.[0]; if (!file) return;
+      $('sourceText').value = await file.text(); state.sourceSubtitleName = file.name; updateSourceFormat(); toast(`${file.name} loaded.`); $('subtitleFileInput').value = '';
+    });
+    $('swapLanguagesBtn').addEventListener('click', () => { const a = $('sourceLanguage').value; $('sourceLanguage').value = $('targetLanguage').value; $('targetLanguage').value = a; const s = $('sourceText').value; if ($('translatedText').value) { $('sourceText').value = $('translatedText').value; $('translatedText').value = s; updateSourceFormat(); } });
+    $('translateBtn').addEventListener('click', runTranslation);
+    $('copyTranslationBtn').addEventListener('click', async () => { if (!$('translatedText').value) return; const copied = await copyTextSafe($('translatedText').value); toast(copied ? 'Translation copied.' : 'Copy was blocked by the browser.'); });
+    $('downloadTranslationBtn').addEventListener('click', () => {
+      const text = $('translatedText').value; if (!text) { toast('Translate something first.'); return; }
+      const ext = state.translatedFormat || 'txt'; const mime = ext === 'vtt' ? 'text/vtt;charset=utf-8' : ext === 'srt' ? 'application/x-subrip;charset=utf-8' : 'text/plain;charset=utf-8';
+      const tgt = $('targetLanguage').value; const filename = `${safeName(baseName(state.sourceSubtitleName || 'translation'))}_${safeName(tgt)}.${ext}`;
+      downloadBlob(new Blob([text], {type:mime}), filename);
+    });
+    $('clearTranslationBtn').addEventListener('click', () => { $('sourceText').value = ''; $('translatedText').value = ''; updateSourceFormat(); $('translationStatus').textContent = 'Ready'; });
+    $('speakTranslationBtn').addEventListener('click', speakTranslation);
+    $('micBtn').addEventListener('click', toggleRecognition);
+    $('captionVideoInput').addEventListener('change', () => {
+      const file = $('captionVideoInput').files?.[0] || null;
+      state.captionVideo = file;
+      if (file) {
+        state.transcriptionFile = file;
+        $('transcribeFileNote').textContent = `${file.name} · ${formatBytes(file.size)} · ready for automatic speech detection`;
+        if ($('autoTranscribeToggle').checked) setTimeout(() => transcribeMedia(true), 0);
+      }
+    });
+    $('muxCaptionsBtn').addEventListener('click', muxCaptions);
+    $('createDubBtn').addEventListener('click', createDubbedMP4);
+    $('targetLanguage').addEventListener('change', populateDubVoices);
+    if ('speechSynthesis' in window) { speechSynthesis.addEventListener?.('voiceschanged', populateDubVoices); setTimeout(populateDubVoices, 100); }
+  }
+
+  function speakTranslation() {
+    const text = $('translatedText').value.trim(); if (!text) { toast('Translate some text first.'); return; }
+    if (!('speechSynthesis' in window)) { toast('Speech synthesis is unavailable in this browser.'); return; }
+    speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text.slice(0, 12000)); utterance.lang = $('targetLanguage').value;
+    const voices = speechSynthesis.getVoices(); const match = voices.find(v => v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().split('-')[0])); if (match) utterance.voice = match;
+    speechSynthesis.speak(utterance);
+  }
+
+  function toggleRecognition() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) { toast('Microphone transcription is unavailable in this browser.'); return; }
+    if (state.recognitionRunning && state.recognition) { state.recognition.stop(); return; }
+    const rec = new Recognition(); state.recognition = rec; rec.lang = $('sourceLanguage').value === 'auto' ? (navigator.language || 'en-US') : $('sourceLanguage').value; rec.continuous = true; rec.interimResults = true;
+    let committed = $('sourceText').value.trim();
+    rec.onstart = () => { state.recognitionRunning = true; $('micBtn').textContent = 'Stop microphone'; $('translationStatus').textContent = 'Listening…'; };
+    rec.onresult = event => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) { const text = event.results[i][0].transcript; if (event.results[i].isFinal) committed += `${committed ? ' ' : ''}${text.trim()}`; else interim += text; }
+      $('sourceText').value = `${committed}${interim ? ` ${interim}` : ''}`; updateSourceFormat();
+    };
+    rec.onerror = event => { toast(`Microphone error: ${event.error}`); };
+    rec.onend = () => { state.recognitionRunning = false; $('micBtn').textContent = 'Use microphone'; $('translationStatus').textContent = 'Ready'; };
+    try { rec.start(); } catch (error) { toast(error.message); }
+  }
+
+  function whisperLanguage(code) {
+    const map = {
+      en:'english', cs:'czech', sk:'slovak', 'zh-CN':'chinese', 'zh-TW':'chinese', hi:'hindi', es:'spanish', de:'german', fr:'french', pl:'polish', uk:'ukrainian', ru:'russian', it:'italian', pt:'portuguese', ja:'japanese', ko:'korean', ar:'arabic', tr:'turkish', nl:'dutch', sv:'swedish', no:'norwegian', da:'danish', fi:'finnish', el:'greek', ro:'romanian', hu:'hungarian', bg:'bulgarian', hr:'croatian', sl:'slovenian', sr:'serbian', vi:'vietnamese', id:'indonesian', th:'thai', he:'hebrew', fa:'persian', bn:'bengali', ur:'urdu', ms:'malay'
+    };
+    return map[code] || undefined;
+  }
+
+  function srtTime(seconds) {
+    const totalMs = Math.max(0, Math.round((Number(seconds) || 0) * 1000));
+    const ms = totalMs % 1000;
+    const total = Math.floor(totalMs / 1000);
+    const ss = total % 60;
+    const mm = Math.floor(total / 60) % 60;
+    const hh = Math.floor(total / 3600);
+    return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')},${String(ms).padStart(3,'0')}`;
+  }
+
+  function whisperChunksToSRT(chunks) {
+    if (!Array.isArray(chunks) || !chunks.length) return '';
+    return chunks.map((chunk, index) => {
+      const start = Number(chunk?.timestamp?.[0]) || 0;
+      let end = Number(chunk?.timestamp?.[1]);
+      if (!Number.isFinite(end) || end <= start) {
+        const next = Number(chunks[index + 1]?.timestamp?.[0]);
+        end = Number.isFinite(next) && next > start ? next : start + 4;
+      }
+      const text = String(chunk?.text || '').trim();
+      return `${index + 1}\n${srtTime(start)} --> ${srtTime(end)}\n${text}`;
+    }).filter(block => !/\n\s*$/.test(block)).join('\n\n');
+  }
+
+  async function decodeMediaWithWebAudio(file) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!AudioCtx || !OfflineCtx) throw new Error('Web Audio decoding is unavailable.');
+    const context = new AudioCtx();
+    try {
+      const decoded = await context.decodeAudioData((await file.arrayBuffer()).slice(0));
+      const targetRate = 16000;
+      const frames = Math.max(1, Math.ceil(decoded.duration * targetRate));
+      const offline = new OfflineCtx(1, frames, targetRate);
+      const source = offline.createBufferSource();
+      source.buffer = decoded;
+      source.connect(offline.destination);
+      source.start(0);
+      const rendered = await offline.startRendering();
+      return new Float32Array(rendered.getChannelData(0));
+    } finally { await context.close().catch(() => {}); }
+  }
+
+  async function extractSpeechWav(file) {
+    const engine = await ensureEngine('transcribe');
+    const stamp = Date.now();
+    const ext = extensionOf(file.name) || 'media';
+    const input = `speech_input_${stamp}.${safeName(ext)}`;
+    const output = `speech_${stamp}.wav`;
+    setProgress('transcribe', 8, 'Reading the media file…');
+    await engine.writeFile(input, new Uint8Array(await file.arrayBuffer()));
+    setProgress('transcribe', 20, 'Extracting a clear 16 kHz speech track…');
+    const exit = await engine.exec(['-i', input, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', output]);
+    if (exit !== 0) throw new Error(`Could not extract speech audio (engine code ${exit}).`);
+    const data = await engine.readFile(output);
+    await engine.deleteFile(input); await engine.deleteFile(output);
+    return new Blob([data], {type:'audio/wav'});
+  }
+
+  async function wavBlobToFloat32(blob) {
+    const buffer = await blob.arrayBuffer();
+    const view = new DataView(buffer);
+    const text4 = offset => String.fromCharCode(view.getUint8(offset), view.getUint8(offset+1), view.getUint8(offset+2), view.getUint8(offset+3));
+    if (text4(0) !== 'RIFF' || text4(8) !== 'WAVE') throw new Error('The extracted speech file is not a valid WAV.');
+    let offset = 12, channels = 1, bits = 16, format = 1, dataOffset = -1, dataSize = 0;
+    while (offset + 8 <= view.byteLength) {
+      const id = text4(offset); const size = view.getUint32(offset + 4, true); const start = offset + 8;
+      if (id === 'fmt ') { format = view.getUint16(start, true); channels = view.getUint16(start + 2, true); bits = view.getUint16(start + 14, true); }
+      if (id === 'data') { dataOffset = start; dataSize = size; break; }
+      offset = start + size + (size % 2);
+    }
+    if (dataOffset < 0 || format !== 1 || bits !== 16) throw new Error('Unsupported extracted WAV format.');
+    const samples = Math.floor(dataSize / 2 / channels); const out = new Float32Array(samples);
+    for (let i = 0; i < samples; i++) {
+      let sum = 0;
+      for (let c = 0; c < channels; c++) sum += view.getInt16(dataOffset + (i * channels + c) * 2, true) / 32768;
+      out[i] = sum / channels;
+    }
+    return out;
+  }
+
+  async function extractSpeechSamples(file) {
+    setProgress('transcribe', 4, 'Reading speech from the file…');
+    try {
+      const samples = await decodeMediaWithWebAudio(file);
+      setProgress('transcribe', 32, 'Browser audio decoder ready…');
+      return samples;
+    } catch (webAudioError) {
+      console.info('Web Audio could not decode this container; using FFmpeg:', webAudioError);
+      const wav = await extractSpeechWav(file);
+      return wavBlobToFloat32(wav);
+    }
+  }
+
+  async function loadSpeechTranscriber() {
+    if (state.transcriber) return state.transcriber;
+    if (state.transcriberLoading) return state.transcriberLoading;
+    state.transcriberLoading = (async () => {
+      setProgress('transcribe', 60, 'Loading the local Whisper speech model…');
+      let module;
+      try {
+        module = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+      } catch (firstError) {
+        module = await import('https://esm.sh/@huggingface/transformers@3.8.1');
+      }
+      const {pipeline, env} = module;
+      if (env) { env.allowLocalModels = false; env.useBrowserCache = true; }
+      let highest = 0;
+      state.transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+        dtype: 'q8',
+        progress_callback: info => {
+          const raw = Number(info?.progress);
+          if (Number.isFinite(raw)) highest = Math.max(highest, raw);
+          const shown = 60 + Math.min(100, highest) * .30;
+          const filename = info?.file ? String(info.file).split('/').pop() : '';
+          setProgress('transcribe', shown, filename ? `Downloading speech model · ${filename}` : 'Preparing the local speech model…');
+        }
+      });
+      return state.transcriber;
+    })().finally(() => { state.transcriberLoading = null; });
+    return state.transcriberLoading;
+  }
+
+  async function transcribeMedia(translateAfter=true) {
+    const file = state.transcriptionFile || $('transcribeFileInput').files?.[0];
+    if (!file) { toast('Choose a video or audio file first.'); return; }
+    if (state.busy) { toast('Wait for the current media job to finish.'); return; }
+    state.busy = true; state.activeProgressPrefix = 'transcribe';
+    $('transcribeMediaBtn').disabled = true; $('transcribeMediaBtn').textContent = 'Listening…';
+    try {
+      setProgress('transcribe', 1, 'Preparing automatic speech recognition…');
+      const audioSamples = await extractSpeechSamples(file);
+      const transcriber = await loadSpeechTranscriber();
+      setProgress('transcribe', 92, 'Listening to the speech locally…');
+      const options = {chunk_length_s: 30, stride_length_s: 5, return_timestamps: true, task: 'transcribe'};
+      const selectedSource = $('sourceLanguage').value;
+      const language = selectedSource === 'auto' ? undefined : whisperLanguage(selectedSource);
+      if (language) options.language = language;
+      const result = await transcriber(audioSamples, options);
+      const srt = whisperChunksToSRT(result?.chunks);
+      const plainText = String(result?.text || '').trim();
+      const text = srt || plainText;
+      if (!text) throw new Error('The speech model did not detect any spoken text.');
+      $('sourceText').value = text;
+      state.sourceSubtitleName = `${baseName(file.name)}.${srt ? 'srt' : 'txt'}`;
+      updateSourceFormat();
+
+      let detected = normalizeLanguageCode(result?.language);
+      if (!detected && selectedSource === 'auto') detected = await detectSourceLanguage(plainText || text);
+      if (detected) {
+        $('sourceLanguage').value = detected;
+        $('translatorBadge').textContent = `Speech: ${LANGUAGES.find(([code]) => code === detected)?.[1] || detected}`;
+      }
+
+      setProgress('transcribe', 100, 'Transcription ready');
+      $('translationStatus').textContent = srt ? 'Timed speech transcription ready' : 'Speech transcription ready';
+      if (translateAfter) {
+        if ($('sourceLanguage').value === 'auto') throw new Error('Speech was transcribed, but its language could not be detected. Choose the source language, then press Translate.');
+        $('translationStatus').textContent = 'Speech detected — translating now…';
+        const translated = await runTranslation();
+        if (!translated) throw new Error('Speech was detected, but translation did not finish. The transcription is still available above.');
+      }
+      hideProgress('transcribe', 1100);
+      toast(translateAfter ? 'Speech detected and translated.' : 'Speech transcription is ready.');
+      return true;
+    } catch (error) {
+      console.error(error);
+      $('translationStatus').textContent = error.message || 'Transcription failed';
+      toast(error.message || 'Could not transcribe this file.');
+      return false;
+    } finally {
+      state.busy = false;
+      $('transcribeMediaBtn').disabled = false; $('transcribeMediaBtn').textContent = 'Transcribe & translate';
+    }
+  }
+
+  function subtitleClockToSeconds(value) {
+    const clean = String(value || '').trim().split(/\s+/)[0].replace(',', '.');
+    const parts = clean.split(':').map(Number);
+    if (parts.some(n => !Number.isFinite(n))) return NaN;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return parts[0];
+  }
+
+  function translatedSubtitleCues(text) {
+    const normalized = String(text || '').replace(/\r\n?/g, '\n');
+    return normalized.split(/\n{2,}/).map(block => {
+      const lines = block.split('\n');
+      const timingIndex = lines.findIndex(line => line.includes('-->'));
+      if (timingIndex < 0) return null;
+      const [startRaw, endRaw] = lines[timingIndex].split('-->');
+      const start = subtitleClockToSeconds(startRaw);
+      const end = subtitleClockToSeconds(endRaw);
+      const cueText = lines.slice(timingIndex + 1).join(' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !cueText) return null;
+      return {start, end, text:cueText};
+    }).filter(Boolean).sort((a,b) => a.start - b.start);
+  }
+
+  function availableSpeechVoices() {
+    return 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
+  }
+
+  function populateDubVoices() {
+    const select = $('dubVoiceSelect'); if (!select) return;
+    const target = $('targetLanguage')?.value || 'en';
+    const base = target.toLowerCase().split('-')[0];
+    const voices = availableSpeechVoices();
+    const matching = voices.filter(v => v.lang?.toLowerCase().split('-')[0] === base);
+    const rest = voices.filter(v => !matching.includes(v));
+    const current = select.value;
+    select.innerHTML = `<option value="auto">Automatic voice for ${escapeHTML(LANGUAGES.find(([code]) => code === target)?.[1] || target)}</option>` + [...matching, ...rest].map(v => `<option value="${escapeHTML(v.voiceURI)}">${escapeHTML(v.name)} · ${escapeHTML(v.lang)}${v.localService ? ' · local' : ''}</option>`).join('');
+    if ([...select.options].some(o => o.value === current)) select.value = current;
+  }
+
+  function chooseDubVoice(lang) {
+    const voices = availableSpeechVoices();
+    const requested = $('dubVoiceSelect').value;
+    if (requested && requested !== 'auto') return voices.find(v => v.voiceURI === requested) || null;
+    const base = String(lang || '').toLowerCase().split('-')[0];
+    return voices.find(v => v.lang?.toLowerCase() === String(lang).toLowerCase()) || voices.find(v => v.lang?.toLowerCase().split('-')[0] === base) || voices[0] || null;
+  }
+
+  function cueVoiceRate(cue, lang) {
+    const manual = $('dubVoiceRate').value;
+    if (manual !== 'auto') return Number(manual) || 1;
+    const duration = Math.max(.7, cue.end - cue.start);
+    const text = cue.text.trim();
+    const cjk = /[\u3400-\u9fff\u3040-\u30ff]/.test(text);
+    const units = cjk ? [...text.replace(/\s/g,'')].length : Math.max(1, text.split(/\s+/).length);
+    const expected = cjk ? units / 5 : units / 2.45;
+    return Math.max(.65, Math.min(1.9, expected / duration));
+  }
+
+  function bestRecorderMime() {
+    const choices = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+    return choices.find(type => MediaRecorder.isTypeSupported?.(type)) || '';
+  }
+
+  async function loadVideoElement(file) {
+    const url = makeObjectURL(file);
+    const video = document.createElement('video');
+    video.src = url; video.preload = 'auto'; video.playsInline = true; video.muted = true; video.volume = 0;
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(new Error('The selected video could not be decoded by this browser.'));
+    });
+    return {video, url};
+  }
+
+  async function transcodeBlobToMP4(blob, sourceName, progressPrefix) {
+    const engine = await ensureEngine(progressPrefix);
+    const stamp = Date.now();
+    const inputExt = extensionOf(sourceName) || 'webm';
+    const input = `capture_${stamp}.${safeName(inputExt)}`;
+    const output = `capture_${stamp}.mp4`;
+    setProgress(progressPrefix, 82, 'Encoding browser recording as MP4…');
+    await engine.writeFile(input, new Uint8Array(await blob.arrayBuffer()));
+    const exit = await engine.exec(['-i',input,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output]);
+    if (exit !== 0) throw new Error(`Could not create MP4 (engine code ${exit}).`);
+    const data = await engine.readFile(output);
+    await engine.deleteFile(input); await engine.deleteFile(output);
+    return new Blob([data], {type:'video/mp4'});
+  }
+
+  function addStandaloneVideoResult(container, blob, filename, description, autoDownload=false) {
+    const url = makeObjectURL(blob);
+    const row = document.createElement('div'); row.className = 'result-card';
+    row.innerHTML = `<div class="result-icon">${ICONS.check}</div><div class="result-meta"><b>${escapeHTML(filename)}</b><span>${escapeHTML(description)} · ${formatBytes(blob.size)}</span></div><div class="result-actions"><button class="btn secondary small" data-preview type="button">Preview</button><a class="btn good small" href="${url}" download="${escapeHTML(filename)}">Download</a></div>`;
+    row.querySelector('[data-preview]').addEventListener('click', () => openPreview(url,'video/mp4',filename));
+    container.prepend(row);
+    if (autoDownload) setTimeout(() => triggerDownloadURL(url, filename), 250);
+  }
+
+  async function createDubbedMP4() {
+    let videoFile = state.captionVideo || state.transcriptionFile || $('captionVideoInput').files?.[0];
+    if (!videoFile) { toast('Choose a video in the translation workbench first.'); return; }
+    if (!(videoFile.type.startsWith('video/') || ['mp4','webm','mov','mkv','avi','ogv'].includes(extensionOf(videoFile.name)))) { toast('AI dubbing needs a video file, not audio only.'); return; }
+    if (!$('translatedText').value.trim()) {
+      if (!state.transcriptionFile) { toast('Transcribe and translate the video first.'); return; }
+      const ok = await transcribeMedia(true); if (!ok) return;
+    }
+    let cues = translatedSubtitleCues($('translatedText').value);
+    if (!('speechSynthesis' in window) || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream || !navigator.mediaDevices?.getDisplayMedia) {
+      toast('This browser cannot create a downloadable dubbed track. Use current Chrome or Edge.'); return;
+    }
+    if (state.busy) { toast('Wait for the current media job to finish.'); return; }
+    state.busy = true; state.activeProgressPrefix = 'dub'; $('createDubBtn').disabled = true; $('createDubBtn').textContent = 'Creating dubbed video…';
+    let displayStream = null, canvasStream = null, recorder = null, loaded = null, raf = 0;
+    try {
+      setProgress('dub', 2, 'Loading video and translated captions…');
+      loaded = await loadVideoElement(videoFile);
+      const {video} = loaded;
+      if (!cues.length) {
+        const text = $('translatedText').value.replace(/<[^>]+>/g,'').trim();
+        if (!text) throw new Error('No translated speech was found.');
+        cues = [{start:0,end:Math.max(1,video.duration),text}];
+      }
+      toast('In the share window choose this Fluxdrop tab and enable tab audio.');
+      displayStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:true,preferCurrentTab:true,selfBrowserSurface:'include',systemAudio:'include'});
+      const audioTracks = displayStream.getAudioTracks();
+      if (!audioTracks.length) throw new Error('No tab audio was shared. Start again and enable “Share tab audio”.');
+
+      const maxW = 1280, maxH = 720;
+      const scale = Math.min(1, maxW / video.videoWidth, maxH / video.videoHeight);
+      const canvas = document.createElement('canvas'); canvas.width = Math.max(2, Math.round(video.videoWidth * scale / 2) * 2); canvas.height = Math.max(2, Math.round(video.videoHeight * scale / 2) * 2);
+      const ctx = canvas.getContext('2d', {alpha:false});
+      ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      canvasStream = canvas.captureStream(30);
+      const combined = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+      const mimeType = bestRecorderMime();
+      const chunks = [];
+      recorder = new MediaRecorder(combined, mimeType ? {mimeType,videoBitsPerSecond:5_000_000,audioBitsPerSecond:192_000} : undefined);
+      const recorded = new Promise((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+        recorder.onerror = event => reject(event.error || new Error('The browser recorder failed.'));
+        recorder.onstop = () => resolve(new Blob(chunks,{type:mimeType || 'video/webm'}));
+      });
+
+      speechSynthesis.cancel();
+      const targetLang = $('targetLanguage').value;
+      const voice = chooseDubVoice(targetLang);
+      let cueIndex = 0;
+      let ended = false;
+      const speakReadyCues = () => {
+        while (cueIndex < cues.length && video.currentTime + .08 >= cues[cueIndex].start) {
+          const cue = cues[cueIndex++];
+          const utterance = new SpeechSynthesisUtterance(cue.text);
+          utterance.lang = targetLang;
+          if (voice) utterance.voice = voice;
+          utterance.rate = cueVoiceRate(cue,targetLang);
+          utterance.pitch = 1;
+          utterance.volume = 1;
+          speechSynthesis.speak(utterance);
+        }
+      };
+      const draw = () => {
+        if (video.readyState >= 2) ctx.drawImage(video,0,0,canvas.width,canvas.height);
+        speakReadyCues();
+        const percent = video.duration ? 8 + Math.min(1,video.currentTime/video.duration) * 68 : 8;
+        setProgress('dub',percent,`Dubbing ${Math.floor(video.currentTime)}s / ${Math.ceil(video.duration || 0)}s…`);
+        if (!ended) raf = requestAnimationFrame(draw);
+      };
+
+      const finishPlayback = async () => {
+        if (ended) return; ended = true; cancelAnimationFrame(raf);
+        await new Promise(resolve => setTimeout(resolve, 700));
+        if (recorder.state !== 'inactive') recorder.stop();
+      };
+      video.addEventListener('ended', finishPlayback, {once:true});
+      displayStream.getVideoTracks()[0]?.addEventListener('ended', () => { if (!ended && recorder.state !== 'inactive') recorder.stop(); }, {once:true});
+      recorder.start(500);
+      await video.play();
+      draw();
+      const webm = await recorded;
+      ended = true; cancelAnimationFrame(raf); video.pause(); speechSynthesis.cancel();
+      if (webm.size < 1024) throw new Error('The browser produced an empty recording.');
+      const mp4 = await transcodeBlobToMP4(webm, 'dubbed.webm', 'dub');
+      const filename = `${safeName(baseName(videoFile.name))}_${safeName(targetLang)}_dubbed.mp4`;
+      setProgress('dub',100,'Dubbed MP4 ready');
+      addStandaloneVideoResult($('dubResults'),mp4,filename,'Translated voice replaces the original audio',true);
+      hideProgress('dub',900); toast('Dubbed MP4 created and downloaded.');
+    } catch (error) {
+      console.error(error); toast(error.message || 'Could not create the dubbed MP4.');
+      $('translationStatus').textContent = error.message || 'Dubbing failed';
+      hideProgress('dub',1200);
+    } finally {
+      cancelAnimationFrame(raf); speechSynthesis.cancel();
+      try { loaded?.video?.pause(); } catch {}
+      if (loaded?.url) { URL.revokeObjectURL(loaded.url); state.objectUrls.delete(loaded.url); }
+      displayStream?.getTracks().forEach(track => track.stop()); canvasStream?.getTracks().forEach(track => track.stop());
+      state.busy = false; $('createDubBtn').disabled = false; $('createDubBtn').textContent = 'Create & download dubbed MP4';
+    }
+  }
+
+  function iso6392(code) {
+    const map = {en:'eng',cs:'ces',sk:'slk','zh-CN':'zho','zh-TW':'zho',hi:'hin',es:'spa',de:'deu',fr:'fra',pl:'pol',uk:'ukr',ru:'rus',it:'ita',pt:'por',ja:'jpn',ko:'kor',ar:'ara',tr:'tur',nl:'nld',sv:'swe',no:'nor',da:'dan',fi:'fin',el:'ell',ro:'ron',hu:'hun',bg:'bul',hr:'hrv',sl:'slv',sr:'srp',vi:'vie',id:'ind',th:'tha',he:'heb',fa:'fas',bn:'ben',ur:'urd',ms:'msa'};
+    return map[code] || 'und';
+  }
+
+  async function muxCaptions() {
+    const video = state.captionVideo || $('captionVideoInput').files?.[0]; const captions = $('translatedText').value;
+    if (!video) { toast('Choose a video file first.'); return; }
+    const format = detectTextFormat(captions); if (!captions.trim() || format === 'txt') { toast('Translate an SRT or VTT caption file first.'); return; }
+    if (state.busy) { toast('Wait for the current media job to finish.'); return; }
+    state.busy = true; state.activeProgressPrefix = 'mux'; $('muxCaptionsBtn').disabled = true; $('muxCaptionsBtn').textContent = 'Creating captioned MP4…';
+    try {
+      const engine = await ensureEngine('mux');
+      const stamp = Date.now(); const videoExt = extensionOf(video.name) || 'mp4'; const videoPath = `caption_video_${stamp}.${videoExt}`; const subPath = `translated_${stamp}.${format}`; const output = `captioned_${stamp}.mp4`;
+      setProgress('mux', 5, 'Writing video and captions…');
+      await engine.writeFile(videoPath, new Uint8Array(await video.arrayBuffer()));
+      await engine.writeFile(subPath, new TextEncoder().encode(captions));
+      const canCopy = ['mp4','m4v','mov'].includes(videoExt);
+      const args = ['-i',videoPath,'-i',subPath,'-map','0:v:0','-map','0:a?','-map','1:0'];
+      if (canCopy) args.push('-c:v','copy','-c:a','copy'); else args.push('-c:v','libx264','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac');
+      args.push('-c:s','mov_text','-metadata:s:s:0',`language=${iso6392($('targetLanguage').value)}`,'-movflags','+faststart',output);
+      setProgress('mux', 15, 'Muxing selectable captions…');
+      const exit = await engine.exec(args); if (exit !== 0) throw new Error(`FFmpeg stopped with code ${exit}.`);
+      const data = await engine.readFile(output); const blob = new Blob([data], {type:'video/mp4'}); const filename = `${safeName(baseName(video.name))}_${safeName($('targetLanguage').value)}_captions.mp4`;
+      const url = makeObjectURL(blob); const row = document.createElement('div'); row.className = 'result-card'; row.innerHTML = `<div class="result-icon">${ICONS.check}</div><div class="result-meta"><b>${escapeHTML(filename)}</b><span>MP4 with selectable translated captions · ${formatBytes(blob.size)}</span></div><div class="result-actions"><button class="btn secondary small" data-preview type="button">Preview</button><a class="btn good small" href="${url}" download="${escapeHTML(filename)}">Download</a></div>`; row.querySelector('[data-preview]').addEventListener('click', () => openPreview(url,'video/mp4',filename)); $('muxResults').prepend(row);
+      await engine.deleteFile(videoPath); await engine.deleteFile(subPath); await engine.deleteFile(output);
+      setProgress('mux',100,'Captioned MP4 ready'); hideProgress('mux',800); toast('Captioned MP4 created.');
+    } catch (error) { console.error(error); toast(error.message || 'Could not create captioned MP4.'); }
+    finally { state.busy = false; $('muxCaptionsBtn').disabled = false; $('muxCaptionsBtn').textContent = 'Create MP4 with selectable captions'; }
+  }
+
+  function detectPlatform(url) {
+    const host = url.hostname.replace(/^www\./,'').toLowerCase();
+    if (host === 'youtu.be' || host.endsWith('youtube.com')) return 'YouTube';
+    if (host.endsWith('tiktok.com')) return 'TikTok';
+    if (host.endsWith('instagram.com')) return 'Instagram';
+    if (host.endsWith('vimeo.com')) return 'Vimeo';
+    if (host.endsWith('facebook.com') || host === 'fb.watch') return 'Facebook';
+    if (host === 'x.com' || host.endsWith('twitter.com')) return 'X / Twitter';
+    if (host.endsWith('soundcloud.com')) return 'SoundCloud';
+    return null;
+  }
+  function youtubeId(url) {
+    if (url.hostname === 'youtu.be') return url.pathname.split('/').filter(Boolean)[0] || '';
+    if (url.pathname.startsWith('/shorts/')) return url.pathname.split('/')[2] || '';
+    if (url.pathname.startsWith('/embed/')) return url.pathname.split('/')[2] || '';
+    return url.searchParams.get('v') || '';
+  }
+  function tiktokId(url) { const match = url.pathname.match(/\/video\/(\d+)/); return match?.[1] || ''; }
+  function vimeoId(url) { const match = url.pathname.match(/(?:video\/)?(\d{6,})/); return match?.[1] || ''; }
+  function instagramCode(url) { const match = url.pathname.match(/\/(?:p|reel|tv)\/([^/]+)/); return match?.[1] || ''; }
+  function platformEmbed(platform, url) {
+    if (platform === 'YouTube') {
+      const id = youtubeId(url); return id ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}" title="YouTube preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>` : '';
+    }
+    if (platform === 'TikTok') {
+      const id = tiktokId(url); return id ? `<iframe src="https://www.tiktok.com/player/v1/${encodeURIComponent(id)}?autoplay=0&music_info=1&description=1" title="TikTok preview" allow="fullscreen; autoplay" allowfullscreen></iframe>` : '';
+    }
+    if (platform === 'Vimeo') {
+      const id = vimeoId(url); return id ? `<iframe src="https://player.vimeo.com/video/${encodeURIComponent(id)}" title="Vimeo preview" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : '';
+    }
+    if (platform === 'Instagram') {
+      const code = instagramCode(url); return code ? `<iframe src="https://www.instagram.com/p/${encodeURIComponent(code)}/embed/captioned/" title="Instagram preview" allowfullscreen></iframe>` : '';
+    }
+    if (platform === 'Facebook') return `<iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url.href)}&show_text=false&width=700" title="Facebook preview" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>`;
+    if (platform === 'SoundCloud') return `<iframe src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url.href)}&auto_play=false&hide_related=false&show_comments=true&show_user=true&show_reposts=false" title="SoundCloud preview" allow="autoplay"></iframe>`;
+    return '';
+  }
+  function looksDirectMedia(url) {
+    const ext = extensionOf(url.pathname); return ['mp4','webm','mov','mkv','avi','ogv','mp3','ogg','oga','wav','flac','m4a','aac','opus','gif','png','jpg','jpeg','webp'].includes(ext);
+  }
+
+  function recordingClock(seconds) {
+    const value = Math.max(0, Math.floor(seconds));
+    return `${String(Math.floor(value / 60)).padStart(2,'0')}:${String(value % 60).padStart(2,'0')}`;
+  }
+
+  async function startScreenRecording() {
+    if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) { toast('Screen recording is unavailable in this browser.'); return; }
+    if (state.busy || state.screenRecorder) { toast('Another media job is already running.'); return; }
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true,systemAudio:'include',surfaceSwitching:'include'});
+      const mimeType = bestRecorderMime();
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, mimeType ? {mimeType,videoBitsPerSecond:6_000_000,audioBitsPerSecond:192_000} : undefined);
+      state.screenRecorder = recorder; state.screenStream = stream; state.screenChunks = chunks; state.screenStartedAt = Date.now(); state.busy = true;
+      $('recordScreenBtn').disabled = true; $('stopScreenBtn').disabled = false;
+      $('recordStatus').innerHTML = `<span class="record-live">● Recording</span> · 00:00${stream.getAudioTracks().length ? ' · audio shared' : ' · no audio track'}`;
+      state.screenTimer = setInterval(() => {
+        const elapsed = (Date.now() - state.screenStartedAt) / 1000;
+        $('recordStatus').innerHTML = `<span class="record-live">● Recording</span> · ${recordingClock(elapsed)}${stream.getAudioTracks().length ? ' · audio shared' : ' · no audio track'}`;
+      }, 500);
+      recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+      recorder.onerror = event => { console.error(event.error || event); toast('The screen recorder failed.'); };
+      recorder.onstop = () => finalizeScreenRecording(mimeType || 'video/webm');
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => { if (recorder.state !== 'inactive') recorder.stop(); }, {once:true});
+      recorder.start(700);
+      toast('Recording started. Play the video in the shared tab, then return and press Stop.');
+    } catch (error) {
+      stream?.getTracks().forEach(track => track.stop());
+      toast(error.name === 'NotAllowedError' ? 'Screen sharing was canceled.' : (error.message || 'Could not start recording.'));
+    }
+  }
+
+  function stopScreenRecording() {
+    if (!state.screenRecorder || state.screenRecorder.state === 'inactive') return;
+    $('stopScreenBtn').disabled = true;
+    $('recordStatus').textContent = 'Finishing recording…';
+    state.screenRecorder.stop();
+  }
+
+  async function finalizeScreenRecording(mimeType) {
+    clearInterval(state.screenTimer); state.screenTimer = null;
+    const chunks = state.screenChunks || [];
+    state.screenStream?.getTracks().forEach(track => track.stop());
+    state.screenStream = null; state.screenRecorder = null; state.screenChunks = [];
+    try {
+      const blob = new Blob(chunks,{type:mimeType});
+      if (blob.size < 1024) throw new Error('The recording was empty.');
+      setProgress('record',5,'Preparing the browser recording…');
+      state.activeProgressPrefix = 'record';
+      const mp4 = await transcodeBlobToMP4(blob,'screen-recording.webm','record');
+      const filename = `fluxdrop_recording_${new Date().toISOString().replace(/[:.]/g,'-')}.mp4`;
+      setProgress('record',100,'MP4 recording ready');
+      addStandaloneVideoResult($('recordResults'),mp4,filename,'Tab or window recording',true);
+      $('recordStatus').textContent = 'Recording finished. The MP4 is ready below.';
+      hideProgress('record',900); toast('Recording converted to MP4 and downloaded.');
+    } catch (error) {
+      console.error(error); $('recordStatus').textContent = error.message || 'Recording conversion failed.'; toast(error.message || 'Could not create the MP4 recording.'); hideProgress('record',1200);
+    } finally {
+      state.busy = false; $('recordScreenBtn').disabled = false; $('stopScreenBtn').disabled = true;
+    }
+  }
+
+  function initLinks() {
+    $('analyzeUrlBtn').addEventListener('click', analyzeMediaURL);
+    $('mediaUrl').addEventListener('keydown', e => { if (e.key === 'Enter') analyzeMediaURL(); });
+    $('recordScreenBtn').addEventListener('click', startScreenRecording);
+    $('stopScreenBtn').addEventListener('click', stopScreenRecording);
+  }
+  function setLinkResult(type, title, description, badge) {
+    $('linkResult').classList.remove('hidden'); $('linkType').textContent = type; $('linkTitle').textContent = title; $('linkDescription').textContent = description; $('linkBadge').textContent = badge;
+    $('linkPreview').classList.add('hidden'); $('linkPreview').innerHTML = ''; $('linkActions').innerHTML = ''; $('linkProgressWrap').classList.add('hidden');
+  }
+
+  function analyzeMediaURL() {
+    const raw = $('mediaUrl').value.trim(); if (!raw) { toast('Paste a URL first.'); return; }
+    let url; try { url = new URL(raw); } catch { toast('That is not a valid URL.'); return; }
+    const platform = detectPlatform(url);
+    if (looksDirectMedia(url)) {
+      const ext = extensionOf(url.pathname); const mime = MIME_BY_EXT[ext] || '';
+      setLinkResult('Direct media file', url.pathname.split('/').pop() || `media.${ext}`, 'The original media is ready to preview. Importing it into the converter still depends on the host allowing browser access (CORS).', ext.toUpperCase());
+      $('linkPreview').classList.remove('hidden');
+      if (mime.startsWith('video/')) $('linkPreview').innerHTML = `<video src="${escapeHTML(url.href)}" controls playsinline></video>`;
+      else if (mime.startsWith('audio/')) $('linkPreview').innerHTML = `<audio src="${escapeHTML(url.href)}" controls></audio>`;
+      else $('linkPreview').innerHTML = `<img src="${escapeHTML(url.href)}" alt="Direct media preview" />`;
+      $('linkActions').innerHTML = `<button class="btn" id="fetchDirectBtn" type="button">Import into Fluxdrop</button><a class="btn secondary" href="${escapeHTML(url.href)}" target="_blank" rel="noopener">Open original media</a><a class="btn ghost" href="${escapeHTML(url.href)}" download>Try browser download</a>`;
+      $('fetchDirectBtn').addEventListener('click', () => fetchDirectMedia(url)); return;
+    }
+    if (platform) {
+      setLinkResult(`${platform} page`, platform, `Fluxdrop detected this ${platform} page. The official player is used when embeddable; protected media is not extracted.`, 'Official preview');
+      const embed = platformEmbed(platform, url);
+      $('linkPreview').classList.remove('hidden');
+      $('linkPreview').innerHTML = embed || `<div class="embed-note">This platform does not provide a reliable no-key embedded player for this link. Open the original page below.</div>`;
+      $('linkActions').innerHTML = `<a class="btn" href="${escapeHTML(url.href)}" target="_blank" rel="noopener">Open original ${escapeHTML(platform)} page</a><button class="btn secondary" id="recordPlatformBtn" type="button">Record a tab → MP4</button>`;
+      $('recordPlatformBtn').addEventListener('click', startScreenRecording);
+      return;
+    }
+    setLinkResult('Web URL', url.hostname, 'This URL does not end in a known media extension. Fluxdrop can try fetching it, but the server must return a media file and allow browser access.', 'Unknown content');
+    $('linkActions').innerHTML = `<button class="btn" id="tryFetchBtn" type="button">Try to import media</button><a class="btn ghost" href="${escapeHTML(url.href)}" target="_blank" rel="noopener">Open URL</a>`;
+    $('tryFetchBtn').addEventListener('click', () => fetchDirectMedia(url));
+  }
+
+  async function fetchWithProgress(url, onProgress) {
+    const response = await fetch(url, {mode:'cors'}); if (!response.ok) throw new Error(`The host returned ${response.status}.`);
+    const total = Number(response.headers.get('content-length')) || 0; const type = response.headers.get('content-type') || '';
+    if (!response.body) { const blob = await response.blob(); onProgress?.(100); return {blob,type,headers:response.headers}; }
+    const reader = response.body.getReader(); const chunks=[]; let received=0;
+    while (true) { const {done,value} = await reader.read(); if (done) break; chunks.push(value); received += value.byteLength; if (total) onProgress?.(received/total*100); }
+    onProgress?.(100); return {blob:new Blob(chunks,{type}),type,headers:response.headers};
+  }
+
+  async function fetchDirectMedia(url) {
+    $('linkActions').querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      setProgress('link', 1, 'Connecting to media host…');
+      const {blob,type,headers} = await fetchWithProgress(url.href, p => setProgress('link',p,'Fetching direct media…'));
+      const contentType = type || blob.type || MIME_BY_EXT[extensionOf(url.pathname)] || 'application/octet-stream';
+      if (!/^(audio|video|image)\//i.test(contentType) && !looksDirectMedia(url)) throw new Error(`The server returned ${contentType || 'unknown content'}, not a recognized media file.`);
+      const disposition = headers.get('content-disposition') || ''; const match = disposition.match(/filename\*?=(?:UTF-8''|\")?([^";]+)/i);
+      const name = decodeURIComponent((match?.[1] || url.pathname.split('/').pop() || `media.${extensionOf(url.pathname) || 'bin'}`).replace(/^"|"$/g,''));
+      const file = new File([blob], name, {type:contentType}); state.linkedFile = file;
+      const objectURL = makeObjectURL(blob); $('linkPreview').classList.remove('hidden');
+      if (contentType.startsWith('video/')) $('linkPreview').innerHTML = `<video src="${objectURL}" controls></video>`;
+      else if (contentType.startsWith('audio/')) $('linkPreview').innerHTML = `<audio src="${objectURL}" controls></audio>`;
+      else $('linkPreview').innerHTML = `<img src="${objectURL}" alt="Direct media preview" />`;
+      $('linkTitle').textContent = name; $('linkDescription').textContent = `${contentType} · ${formatBytes(blob.size)} · ready in this browser`;
+      $('linkBadge').textContent = 'Fetched';
+      $('linkActions').innerHTML = `<a class="btn good" href="${objectURL}" download="${escapeHTML(name)}">Download file</a><button class="btn secondary" id="useConverterBtn" type="button">Use in Converter</button>${contentType.startsWith('video/') ? '<button class="btn secondary" id="saveDirectMp4Btn" type="button">Save video as MP4</button><button class="btn secondary" id="useCaptionBtn" type="button">Translate / dub this video</button>' : ''}`;
+      $('useConverterBtn').addEventListener('click', () => { state.convertFiles.push(file); renderConvertFiles(); document.querySelector('[data-tab="convert"]').click(); toast('Direct file added to Converter.'); });
+      $('saveDirectMp4Btn')?.addEventListener('click', async () => {
+        if (state.busy) { toast('Wait for the current media job to finish.'); return; }
+        state.busy = true; state.activeProgressPrefix = 'link'; $('saveDirectMp4Btn').disabled = true;
+        try { const mp4 = await transcodeBlobToMP4(file,name,'link'); const filename = `${safeName(baseName(name))}_fluxdrop.mp4`; setProgress('link',100,'MP4 ready'); addStandaloneVideoResult($('recordResults'),mp4,filename,'Direct-link video converted to MP4',true); hideProgress('link',800); toast('Direct video saved as MP4.'); }
+        catch (error) { console.error(error); toast(error.message || 'Could not create MP4.'); }
+        finally { state.busy = false; $('saveDirectMp4Btn').disabled = false; }
+      });
+      $('useCaptionBtn')?.addEventListener('click', () => {
+        state.captionVideo = file; state.transcriptionFile = file;
+        document.querySelector('[data-tab="translate"]').click();
+        toast('Video added. Detecting speech and translating automatically…');
+        if ($('autoTranscribeToggle').checked) setTimeout(() => transcribeMedia(true), 150);
+      });
+      hideProgress('link',700);
+    } catch (error) {
+      console.error(error); $('linkDescription').textContent = `${error.message} The host may block browser access (CORS). Try opening the URL directly.`; $('linkBadge').textContent = 'Blocked'; toast(error.message || 'Could not fetch that URL.'); hideProgress('link',1000);
+    } finally { $('linkActions').querySelectorAll('button').forEach(b => b.disabled = false); }
+  }
+
+  function initGlobalActions() {
+    $('convertBtn').addEventListener('click', runConversion);
+    $('clearEngineCacheBtn').addEventListener('click', clearEngineCache);
+    window.addEventListener('beforeunload', () => { state.objectUrls.forEach(url => URL.revokeObjectURL(url)); state.screenStream?.getTracks().forEach(track => track.stop()); window.speechSynthesis?.cancel?.(); });
+  }
+
+  initTabs(); initTools(); initFileDrop(); initTranslation(); initLinks(); initGlobalActions();
+  </script>
+</body>
+</html>
